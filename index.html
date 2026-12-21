@@ -8251,7 +8251,7 @@ function Dashboard(){
       <div className="pills">{[[7,'7 dias'],[15,'15 dias'],[30,'30 dias']].map(([n,l])=>
         <button key={n} className={"fpill "+(janela===n?'on':'')} onClick={()=>setJanela(n)}>{l}</button>)}</div>
     </div>
-    <div className="grid2" style={{marginBottom:18,gridTemplateColumns:'1fr 1fr'}}>
+    <div className="grid2" style={{marginBottom:18,gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)'}}>
       <div className="card card-pad">
         <div className="card-h"><h3>Próximas reuniões</h3><span className="sub">{reunioes.length} até {fmtBR(ate).slice(0,5)}</span></div>
         {reunioes.length? reunioes.slice(0,12).map(t=><LinhaAgenda key={t.id} t={t} reuniao/>)
