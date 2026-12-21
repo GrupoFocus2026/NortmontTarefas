@@ -4548,7 +4548,7 @@ function carregarRadar(db,forcar){
     RADAR_PROM=null;
     if(!r||!r.ok){
       const velho=r&&r.erro==='ação desconhecida';
-      throw new Error(velho? 'O Apps Script ainda está na versão antiga. Republique o Codigo.gs para ligar o radar.'
+      throw new Error(velho? 'O radar ainda não está publicado no Supabase.'
                            : ((r&&r.erro)||'Não consegui ler as notícias.'));
     }
     RADAR_CACHE=r.itens||[]; RADAR_QUANDO=r.quando||''; RADAR_PROBL=r.problemas||[];
@@ -4573,7 +4573,7 @@ function useRadar(){
       if(r&&r.ok) return reler(r.novas? r.novas+' notícia(s) nova(s).' : 'Nada novo desde a última busca.');
       const msg=(r&&r.erro)||'Não deu para buscar agora.';
       return reler(msg==='ação desconhecida'
-        ? 'O Apps Script ainda está na versão antiga: republique o Codigo.gs para a busca manual funcionar.'
+        ? 'O radar ainda não está publicado no Supabase.'
         : msg);
     }).catch(e=>setEst(x=>({...x,buscando:false,erro:e.message||String(e)})));
   };
@@ -5396,7 +5396,6 @@ const SB=(NUVEM_ON&&window.supabase)? window.supabase.createClient(String(NUVEM_
 const SESSAO_KEY='focus_nuvem_sessao_sb';
 let SESSAO=(()=>{ try{ const x=JSON.parse(localStorage.getItem(SESSAO_KEY)||'null'); return x&&x.exp>Date.now()? x : null; }catch(e){ return null; } })();
 function guardarSessao(x){ SESSAO=x; try{ x? localStorage.setItem(SESSAO_KEY,JSON.stringify(x)) : localStorage.removeItem(SESSAO_KEY); }catch(e){} }
-const NAO_MIGRADO='Esta função ainda não foi passada para o Supabase.';
 async function nuvemRpc(fn,args){
   if(!SB) throw new Error('Não consegui carregar a biblioteca do Supabase. Confira a internet.');
   const {data:{session}}=await SB.auth.getSession();
@@ -5416,6 +5415,7 @@ async function nuvemApi(acao,dados){
       const email=String(u.email||'').toLowerCase();
       const ver=await nuvemRpc('nuvem_rev');
       if(!ver||!ver.ok){ await SB.auth.signOut(); return {ok:false,negado:true,email}; }
+      try{ await SB.rpc('nuvem_registrar',{p_itens:[{area:'Acesso',acao:'entrou no sistema',item:'',detalhe:'',chave:'entrar'}]}); }catch(e){}
       return {ok:true,sessao:{token:'supabase',email,nome:md.full_name||md.name||email,foto:md.avatar_url||md.picture||'',
         cargo:ver.cargo,exp:Date.now()+30*864e5}};
     }
@@ -5436,9 +5436,14 @@ async function nuvemApi(acao,dados){
       if(error) return {ok:false,erro:error.message};
       return {ok:true,nome:dados.nome,url:SB.storage.from('anexos').getPublicUrl(caminho).data.publicUrl};
     }
-    /* Ainda no Apps Script, a passar para Edge Functions do Supabase */
-    case 'atas': case 'ataFeita': case 'noticias': case 'radarAgora': case 'sugerirFontes': case 'testarFonte':
-      return {ok:false,erro:NAO_MIGRADO};
+    /* Radar de notícias, fontes e atas do Drive: função "nuvem" do Supabase */
+    case 'atas': case 'ataFeita': case 'noticias': case 'radarAgora': case 'sugerirFontes': case 'testarFonte':{
+      const {data:{session}}=await SB.auth.getSession();
+      if(!session) return {ok:false,erro:'sessao'};
+      const {data,error}=await SB.functions.invoke('nuvem',{body:Object.assign({},dados,{acao})});
+      if(error) throw new Error(error.message||'falha na função nuvem');
+      return data;
+    }
     default: return {ok:false,erro:'ação desconhecida'};
   }
 }
@@ -8648,7 +8653,7 @@ function AtaModal({close,onMudou}){
   const [instr,setInstr]=useState(false);
   const buscar=async()=>{ if(!nuvemOk) return; setAtas(null); setErroDrive('');
     try{ const r=await nuvemApi('atas',{}); if(r.ok){ setAtas(r.atas||[]); setPasta(r.pasta||null); onMudou&&onMudou((r.atas||[]).length); }
-      else { setAtas([]); setErroDrive(r.erro==='ação desconhecida'? 'O Apps Script ainda está na versão antiga. Republique o Codigo.gs novo para ler a pasta do Drive; enquanto isso, use a aba “Colar”.' : (r.erro||'Não consegui ler a pasta.')); } }
+      else { setAtas([]); setErroDrive(r.erro==='ação desconhecida'? 'A leitura da pasta do Drive ainda não está publicada no Supabase; enquanto isso, use a aba “Colar”.' : (r.erro||'Não consegui ler a pasta.')); } }
     catch(e){ setAtas([]); setErroDrive('Sem conexão com a base.'); } };
   useEffect(()=>{ buscar(); },[]);
   const abrir=(origem,o)=>{ setSel({...origem,o}); setLinhas(linhasDaAta(db,o)); setTentou(false); setErro(''); };
@@ -12239,7 +12244,7 @@ function progIndicador(o){
 }
 const ENT_ST=[['planejado','Planejado','#8b9a99'],['andamento','Em produção','#3F598C'],['entregue','Entregue','#2F8F6E']];
 const entVazia=()=>({id:uid(),nome:'',descricao:'',prazo:'',resp:'',status:'planejado',entregueEm:'',anexos:[]});
-/* Anexar arquivo: na nuvem vai para o Drive (pasta "Nortmont — entregáveis"), pelo Apps Script.
+/* Anexar arquivo: na nuvem vai para o Storage do Supabase (pasta "anexos").
    Sem nuvem (cópia local / espelho), o arquivo só fica aberto nesta sessão — use um link. */
 function lerBase64(arq){ return new Promise((ok,falha)=>{ const r=new FileReader();
   r.onload=()=>ok(String(r.result).split(',')[1]||''); r.onerror=()=>falha(r.error); r.readAsDataURL(arq); }); }
