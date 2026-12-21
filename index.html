@@ -898,14 +898,6 @@ a{color:inherit}
   color:#fff;font-weight:800;font-size:.95rem;letter-spacing:.3px}
 .cd-cab h2{font-size:1.22rem;font-weight:800;color:var(--navy);margin:0;line-height:1.2}
 .cd-cab .sub{font-size:.79rem;color:var(--text-3)}
-.cd-at{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-.cd-at-c{border:1px solid var(--border);border-radius:11px;padding:11px 13px}
-.cd-at-c b{display:block;font-size:.71rem;text-transform:uppercase;letter-spacing:.6px;color:var(--text-3);margin-bottom:7px}
-.cd-l{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:5px 0;
-  font-size:.81rem;border-bottom:1px solid #f3f5f5;cursor:pointer}
-.cd-l:last-child{border-bottom:none}
-.cd-l:hover{color:var(--navy)}
-.cd-l span{color:var(--text-3);font-size:.74rem;white-space:nowrap}
 .cd-nada{font-size:.79rem;color:var(--text-3);padding:6px 0}
 .ac-res{display:flex;gap:0;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;
   overflow:hidden;margin-bottom:12px;background:#fbfcfc}
@@ -4805,7 +4797,7 @@ const ABAS = [
   {k:'settings', label:'Configurações'},
 ];
 // o que um COLABORADOR novo enxerga por padrão (admin vê tudo, sempre)
-const ABAS_PADRAO_COLAB = ['dashboard','tasks','sprint','projects','coord','calendar','tools','analise','noticias','funcionamento'];
+const ABAS_PADRAO_COLAB = ['dashboard','tasks','sprint','projects','calendar','tools','analise','noticias','funcionamento'];
 const PAPEIS = [{k:'admin',label:'Administrador'},{k:'colaborador',label:'Colaborador'}];
 
 // ===== helpers de datas / semáforo / semana =====
@@ -7110,7 +7102,7 @@ function PageRouter(){
     case 'projects':return route.projectId?<ProjectDetail/>:<ProjectsList/>;
     case 'calendar':return <CalendarPage/>;
     case 'team':return <TeamPage/>;
-    case 'coord':return route.quem? <CoordenadorPage key={route.quem} id={route.quem}/> : <CoordenadoresPage/>;
+    case 'coord':return route.quem? <CoordenadorPage key={route.quem} id={route.quem}/> : <div className="empty">Escolha um coordenador no menu ao lado.</div>;
     case 'internal':return <InternalPage/>;
     case 'tools':return <ToolsPage/>;
     case 'analise':return <AnalisePage/>;
@@ -7201,8 +7193,7 @@ function Sidebar({open,min,setMin}){
         <Item key="c" page="calendar" icon={I.cal} label="Calendário"/>])}
       {grupo('Gestão',[
         <Item key="t" page="team" icon={I.users} label="Equipe"/>])}
-      {podeVer(auth,'coord')&&<div className="sb-group"><div className="sb-group-t">Coordenadores</div>
-        <SbItem page="coord" icon={I.users} label="Visão geral" route={{...route,page:(route.page==='coord'&&route.quem)?'':route.page}} go={go}/>
+      {podeVer(auth,'coord')&&coordenadoresDe(db).length>0&&<div className="sb-group"><div className="sb-group-t">Coordenadores</div>
         {coordenadoresDe(db).map(c=><SbCoord key={c.id} c={c} route={route} go={go}/>)}
       </div>}
       {grupo('Estratégico',[
@@ -7221,7 +7212,7 @@ function Sidebar({open,min,setMin}){
   </aside>);
 }
 
-const PAGE_TITLES={coord:['Coordenadores','Como está a carteira de cada liderança'],noticias:['Notícias','O que saiu sobre o setor de cada cliente nos últimos dias'],historico:['Histórico','Tudo o que foi feito no sistema, por quem e quando'],dashboard:['Dashboard','Tarefas atrasadas, próximas reuniões e entregas, sinaleiras dos clientes'],analise:['Análise de Carteira','Horas, contratos e evolução comercial'],contratos:['Contratos','Ticket, horas, vigência, reajustes e encerramentos de cada cliente'],funcionamento:['Funcionamento Geral','Como o sistema se organiza e de onde vem cada dado'],tools:['Ferramentas','Sistemas internos e sites dos clientes'],tasks:['Tarefas','Todas as tarefas da operação · clientes e gerais'],sprint:['Sprint Atual','Gestão das tarefas da quinzena'],projects:['Clientes','Carteira de clientes'],calendar:['Calendário','Agenda, prazos e marcos'],team:['Equipe','Capacidade, alocação e permissões'],internal:['Projetos Internos','Iniciativas estratégicas'],settings:['Configurações','Base de dados e personalização']};
+const PAGE_TITLES={coord:['Coordenadores','A carteira de cada liderança'],noticias:['Notícias','O que saiu sobre o setor de cada cliente nos últimos dias'],historico:['Histórico','Tudo o que foi feito no sistema, por quem e quando'],dashboard:['Dashboard','Tarefas atrasadas, próximas reuniões e entregas, sinaleiras dos clientes'],analise:['Análise de Carteira','Horas, contratos e evolução comercial'],contratos:['Contratos','Ticket, horas, vigência, reajustes e encerramentos de cada cliente'],funcionamento:['Funcionamento Geral','Como o sistema se organiza e de onde vem cada dado'],tools:['Ferramentas','Sistemas internos e sites dos clientes'],tasks:['Tarefas','Todas as tarefas da operação · clientes e gerais'],sprint:['Sprint Atual','Gestão das tarefas da quinzena'],projects:['Clientes','Carteira de clientes'],calendar:['Calendário','Agenda, prazos e marcos'],team:['Equipe','Capacidade, alocação e permissões'],internal:['Projetos Internos','Iniciativas estratégicas'],settings:['Configurações','Base de dados e personalização']};
 /* ------------------------------------------------------------
    SALVAR O HTML
    O sistema é um arquivo só: os dados moram no navegador, mas o que
@@ -7326,7 +7317,7 @@ function Topbar({setSbOpen,filterOpen,setFilterOpen,filterActive}){
   const sprint=db.sprints.find(s=>s.id===db.currentSprint)||db.sprints[db.sprints.length-1];
   if(route.page==='projects'&&route.projectId){const p=db.projects.find(x=>x.id===route.projectId);title=p?p.name:'Cliente';crumb=<span className="tb-crumb"><a onClick={()=>go('projects')} style={{cursor:'pointer'}}>Clientes</a> / <b>{title}</b></span>;}
   else if(route.page==='coord'&&route.quem){ const m=member(db,route.quem); title=m.name;
-    crumb=<span className="tb-crumb"><a onClick={()=>go('coord')} style={{cursor:'pointer'}}>Coordenadores</a> / <b>{m.name}</b></span>; }
+    crumb=<span className="tb-crumb">Coordenadores / <b>{m.name}</b></span>; }
   else{const t=PAGE_TITLES[route.page]||['Focus','']; title=t[0];crumb=<div className="tb-crumb">{t[1]}</div>;}
   return (<>
     <div className="topbar">
@@ -7407,13 +7398,14 @@ let EU_ATUAL=(()=>{ try{return localStorage.getItem(EU_KEY)||'';}catch(e){return
      Calendário, Ferramentas, Funcionamento Geral e Configurações (sem as
      ações que substituem ou apagam a base).
    · Visualizador: por enquanto, as mesmas abas do Editor.
+   Coordenadores é só do Administrador, como Equipe, Contratos e Histórico.
    O cargo de cada pessoa é definido em Equipe. Quem ainda não disse
    quem é fica com o acesso de Editor até escolher o nome.
    ------------------------------------------------------------ */
 /* Notícias entra aqui porque quem atende o cliente é quem mais usa o
    radar do setor — e notícia pública não é informação sensível como
    contrato, acessos ou histórico. */
-const ABAS_EDITOR=['dashboard','sprint','tasks','projects','coord','calendar','tools','noticias','funcionamento','settings'];
+const ABAS_EDITOR=['dashboard','sprint','tasks','projects','calendar','tools','noticias','funcionamento','settings'];
 const CARGO_DESC={
   admin:'Acessa e altera todo o sistema',
   editor:'Dashboard, Sprint (só o andamento), Tarefas, Clientes, Calendário, Ferramentas, Funcionamento Geral e Configurações',
@@ -20946,77 +20938,6 @@ function CartaoCliente({p,sit,go,db,prjs,abrirCliente}){
       <span className="muted" style={{fontSize:'.72rem'}}>
         {sit.mexida? 'mexido '+diaRot(sit.mexida) : 'sem movimentação'}{sit.hm? ' · '+fmtHoras(sit.hm)+'h no mês':''}</span>
     </div>
-  </div>);
-}
-
-/* Visão geral: todas as lideranças lado a lado */
-function CoordenadoresPage(){
-  const {db,go}=useDB();
-  const hoje=hojeISO(), d0=dLocal(hoje);
-  const mesIni=isoDate(new Date(d0.getFullYear(),d0.getMonth(),1));
-  const mesFim=isoDate(new Date(d0.getFullYear(),d0.getMonth()+1,0));
-  const linhasMes=useMemo(()=>{ try{ return horasDoSprint(db,mesIni,mesFim); }catch(e){ return []; } },[db,mesIni,mesFim]);
-  const coords=coordenadoresDe(db);
-  const todos=ativos(db);
-  const orfaos=todos.filter(p=>!p.coordinator||!(db.team||[]).some(m=>m.id===p.coordinator));
-  const geral=resumoCarteira(db,todos,hoje,linhasMes);
-
-  const linhas=coords.map(c=>{ const cls=clientesDoCoord(db,c.id);
-    const r=resumoCarteira(db,cls,hoje,linhasMes);
-    const pj=projetosDaCarteira(cls,hoje);
-    return {id:c.id,nome:c.nome,n:r.n,atraso:r.atrasadas,comAtraso:r.comAtraso,semana:r.semana,
-      semResp:r.semResp,parados:r.parados,verm:r.verm,vig:r.vigencia,prog:r.progresso,horas:r.horas,
-      prj:pj.filter(z=>z.x.col==='andamento'||z.x.col==='priorizado').length,
-      prjTrava:pj.filter(z=>z.x.col!=='concluido'&&z.travas.length).length}; });
-
-  const cols=[{k:'nome',rot:'Coordenação'},{k:'n',rot:'Clientes',num:1,soma:1},
-    {k:'atraso',rot:'Tarefas em atraso',num:1,soma:1,fmt:v=>v?String(v):'—'},
-    {k:'comAtraso',rot:'Clientes com atraso',num:1,soma:1,fmt:v=>v?String(v):'—'},
-    {k:'semana',rot:'Vencem em 7 dias',num:1,soma:1,fmt:v=>v?String(v):'—'},
-    {k:'semResp',rot:'Sem responsável',num:1,soma:1,fmt:v=>v?String(v):'—'},
-    {k:'parados',rot:'Parados há 15+ dias',num:1,soma:1,fmt:v=>v?String(v):'—'},
-    {k:'verm',rot:'Sinaleiras vermelhas',num:1,soma:1,fmt:v=>v?String(v):'—'},
-    {k:'vig',rot:'Vigências em 90 dias',num:1,soma:1,fmt:v=>v?String(v):'—'},
-    {k:'prj',rot:'Projetos em curso',num:1,soma:1,fmt:v=>v?String(v):'—'},
-    {k:'prjTrava',rot:'Projetos travados',num:1,soma:1,fmt:v=>v?String(v):'—'},
-    {k:'prog',rot:'Progresso médio',num:1,fmt:v=>v+'%'},
-    {k:'horas',rot:'Horas neste mês',num:1,soma:1,fmt:v=>v?fmtHoras(v)+'h':'—'}];
-
-  const Tile=({rot,val,sub,cor})=>(<div className="kpi"><div className="bar" style={{background:cor||COR_COM.base}}></div>
-    <div className="lab">{rot}</div><div className="val" style={{color:'var(--navy)'}}>{val}</div>
-    <div className="sub">{sub}</div></div>);
-
-  return (<div>
-    <div className="ac-fx">
-      <Tile rot="Lideranças" val={coords.length}
-        sub={(todos.length-orfaos.length)+' de '+todos.length+' clientes com liderança'}/>
-      <Tile rot="Tarefas em atraso" val={geral.atrasadas} cor={geral.atrasadas?COR_COM.desce:COR_COM.sobe}
-        sub={geral.comAtraso? 'em '+geral.comAtraso+(geral.comAtraso===1?' cliente':' clientes') : 'nada atrasado na casa'}/>
-      <Tile rot="Vencem em 7 dias" val={geral.semana} sub="tarefas com prazo nesta semana"/>
-      <Tile rot="Sem responsável" val={geral.semResp} cor={geral.semResp?COR_COM.desce:COR_COM.sobe}
-        sub={geral.semResp? 'tarefas abertas sem ninguém' : 'toda tarefa tem dono'}/>
-      <Tile rot="Clientes parados" val={geral.parados} cor={geral.parados?COR_COM.desce:COR_COM.sobe}
-        sub="sem nenhuma movimentação há 15 dias ou mais"/>
-      <Tile rot="Sinaleiras vermelhas" val={geral.verm} cor={geral.verm?COR_COM.desce:COR_COM.sobe}
-        sub={geral.verm? 'clientes pedindo atenção' : 'nenhum cliente em vermelho'}/>
-      <Tile rot="Sem liderança" val={orfaos.length} cor={orfaos.length?COR_COM.desce:COR_COM.sobe}
-        sub={orfaos.length? 'não aparecem em carteira nenhuma' : 'todo cliente tem um responsável'}/>
-    </div>
-
-    <div className="card card-pad" style={{marginBottom:16}}>
-      <div className="card-h"><h3>Lado a lado</h3><span className="sub">clique numa linha para abrir a carteira da pessoa</span></div>
-      {coords.length? <TabelaDetalhe cols={cols} linhas={linhas} ord="atraso" ir={(id)=>go('coord',null,null,id)}/>
-        : <div className="cd-nada">Nenhum cliente tem liderança definida ainda. Abra um cliente, vá em Cockpit e preencha a Liderança.</div>}
-    </div>
-
-    {orfaos.length>0&&<div className="card card-pad">
-      <div className="card-h"><h3>Clientes sem liderança</h3>
-        <span className="sub">{orfaos.length} cliente(s) · clique para abrir e definir a Liderança</span></div>
-      <div className="cd-at"><div className="cd-at-c">
-        {orfaos.map(p=><div key={p.id} className="cd-l" onClick={()=>go('projects',p.id)}>
-          <b>{p.name}</b><span>{shortPhase(p.phase)||p.setor||'—'}</span></div>)}
-      </div></div>
-    </div>}
   </div>);
 }
 
