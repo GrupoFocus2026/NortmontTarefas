@@ -2119,13 +2119,18 @@ table.tbl.dist tr:hover td{background:#fafbfb}
 <!-- Dados embutidos por "Salvar HTML". Vazio = o sistema comeca com a carteira padrao. -->
 <!-- =====================================================================
      CONFIGURAÇÃO DA NUVEM
-     Com os dois campos preenchidos, o sistema pede login Google e usa a
-     planilha como base de dados. Vazios, funciona como cópia local.
+     Com os três campos preenchidos, o sistema pede login Google e usa o
+     Supabase como base de dados. Vazios, funciona como cópia local.
+     A chave abaixo é a "publishable" do Supabase: é pública de propósito,
+     quem protege os dados são as funções e regras de acesso do banco.
      ===================================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 window.FOCUS_NUVEM = {
-  // URL do app da web do Apps Script — termina em /exec
-  scriptUrl: "https://script.google.com/macros/s/AKfycbyrBdo29-oDIvXcVOREp0JujO7Qacj4bkgWZO1EZ9ppvbCdbboenJ_1E_03IRjaQlXL/exec",
+  // Endereço do projeto Supabase
+  supabaseUrl: "https://aiqzxzmtfihkwtgdplkd.supabase.co",
+  // Chave publicável do Supabase (começa com sb_publishable_)
+  supabaseKey: "sb_publishable_9Upt-9WSs4hV6Whp22Lxeg_ukrWn-YJ",
   // ID do cliente do Google Cloud — termina em .apps.googleusercontent.com
   clientId: "940588079654-bsn1gicpin7knbk8q83v2sbm2dm1i333.apps.googleusercontent.com"
 };
@@ -4778,26 +4783,69 @@ const AUTH=createContext(PERFIL_LOCAL);
 const useAuth=()=>useContext(AUTH);
 
 /* ============================================================
-   NUVEM — planilha Google (Apps Script) + login Google
-   Liga sozinho quando window.FOCUS_NUVEM tem scriptUrl e clientId.
-   · Login: botão do Google → o Apps Script confere o token e a aba
-     Usuarios → devolve uma sessão de 7 dias e o cargo da pessoa.
-   · Dados: a base inteira vai para a planilha 1 s depois de cada
+   NUVEM — Supabase + login Google
+   Liga sozinho quando window.FOCUS_NUVEM tem supabaseUrl, supabaseKey
+   e clientId.
+   · Login: botão do Google → o Supabase Auth confere o token do Google.
+     O cargo vem da página Equipe (e-mail + cargo de cada pessoa), lido
+     pelas funções do banco (nuvem_carregar, nuvem_rev...).
+   · Dados: a base inteira vai para o Supabase 1 s depois de cada
      alteração. Se outra pessoa gravou antes, as duas versões são
      juntadas item a item (tarefa, cliente, pessoa) antes de gravar.
    · A cada 20 s o sistema olha se há versão nova e atualiza a tela.
    ============================================================ */
 const NUVEM_CFG=(typeof window!=='undefined'&&window.FOCUS_NUVEM)||{};
-const NUVEM_ON=!!(String(NUVEM_CFG.scriptUrl||'').trim()&&String(NUVEM_CFG.clientId||'').trim());
-const SESSAO_KEY='focus_nuvem_sessao';
+const NUVEM_ON=!!(String(NUVEM_CFG.supabaseUrl||'').trim()&&String(NUVEM_CFG.supabaseKey||'').trim()&&String(NUVEM_CFG.clientId||'').trim());
+const SB=(NUVEM_ON&&window.supabase)? window.supabase.createClient(String(NUVEM_CFG.supabaseUrl).trim(),String(NUVEM_CFG.supabaseKey).trim(),
+  {auth:{persistSession:true,autoRefreshToken:true,storageKey:'focus_nuvem_sb'}}) : null;
+const SESSAO_KEY='focus_nuvem_sessao_sb';
 let SESSAO=(()=>{ try{ const x=JSON.parse(localStorage.getItem(SESSAO_KEY)||'null'); return x&&x.exp>Date.now()? x : null; }catch(e){ return null; } })();
 function guardarSessao(x){ SESSAO=x; try{ x? localStorage.setItem(SESSAO_KEY,JSON.stringify(x)) : localStorage.removeItem(SESSAO_KEY); }catch(e){} }
+const NAO_MIGRADO='Esta função ainda não foi passada para o Supabase.';
+async function nuvemRpc(fn,args){
+  if(!SB) throw new Error('Não consegui carregar a biblioteca do Supabase. Confira a internet.');
+  const {data:{session}}=await SB.auth.getSession();
+  if(!session) return {ok:false,erro:'sessao'};
+  const {data,error}=await SB.rpc(fn,args||{});
+  if(error){ if(error.code==='PGRST301'||/JWT/i.test(error.message||'')) return {ok:false,erro:'sessao'}; throw new Error(error.message); }
+  return data;
+}
 async function nuvemApi(acao,dados){
-  /* text/plain evita a checagem prévia de CORS, que o Apps Script não responde */
-  const r=await fetch(String(NUVEM_CFG.scriptUrl).trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body:JSON.stringify(Object.assign({acao,sessao:SESSAO&&SESSAO.token},dados||{}))});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  return await r.json();
+  dados=dados||{};
+  if(!SB) throw new Error('Não consegui carregar a biblioteca do Supabase. Confira a internet.');
+  switch(acao){
+    case 'entrar':{
+      const {data,error}=await SB.auth.signInWithIdToken({provider:'google',token:dados.credential});
+      if(error) return {ok:false,erro:error.message};
+      const u=data.user||{}, md=u.user_metadata||{};
+      const email=String(u.email||'').toLowerCase();
+      const ver=await nuvemRpc('nuvem_rev');
+      if(!ver||!ver.ok){ await SB.auth.signOut(); return {ok:false,negado:true,email}; }
+      return {ok:true,sessao:{token:'supabase',email,nome:md.full_name||md.name||email,foto:md.avatar_url||md.picture||'',
+        cargo:ver.cargo,exp:Date.now()+30*864e5}};
+    }
+    case 'sair': await SB.auth.signOut(); return {ok:true};
+    case 'carregar': return nuvemRpc('nuvem_carregar');
+    case 'rev': return nuvemRpc('nuvem_rev');
+    case 'salvar': return nuvemRpc('nuvem_salvar',{p_base:dados.base,p_base_rev:dados.baseRev||0,
+      p_substituir:!!dados.substituir,p_log:dados.log||[]});
+    case 'log': return nuvemRpc('nuvem_log',{p_limite:dados.limite||200,p_antes_de:dados.antesDe||0,p_quem:dados.quem||'',
+      p_area:dados.area||'',p_busca:dados.busca||'',p_desde:dados.desde||null});
+    case 'anexar':{
+      const bin=atob(dados.base64||''); const bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      const limpo=(s)=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.\-]+/g,'_').slice(0,120)||'arquivo';
+      const caminho=limpo(dados.pasta||'geral')+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'-'+limpo(dados.nome);
+      const {error}=await SB.storage.from('anexos').upload(caminho,new Blob([bytes],{type:dados.tipo||'application/octet-stream'}),
+        {contentType:dados.tipo||'application/octet-stream',upsert:false});
+      if(error) return {ok:false,erro:error.message};
+      return {ok:true,nome:dados.nome,url:SB.storage.from('anexos').getPublicUrl(caminho).data.publicUrl};
+    }
+    /* Ainda no Apps Script, a passar para Edge Functions do Supabase */
+    case 'atas': case 'ataFeita': case 'noticias': case 'radarAgora': case 'sugerirFontes': case 'testarFonte':
+      return {ok:false,erro:NAO_MIGRADO};
+    default: return {ok:false,erro:'ação desconhecida'};
+  }
 }
 let GSI_PROMISE=null, GSI_CB=null;
 function carregarGoogle(){
@@ -4914,9 +4962,9 @@ function PortaNuvem(){
       if(!r.ok){ if(r.negado){ setMsg(r.email||''); setFase('negado'); return; }
         setMsg(r.erro||'Não consegui entrar.'); setFase('login'); return; }
       guardarSessao(r.sessao); carregar();
-    }catch(e){ setMsg('Não consegui falar com a base de dados ('+(e.message||e)+'). Confira o endereço do app da web (scriptUrl).'); setFase('login'); }
+    }catch(e){ setMsg('Não consegui falar com a base de dados ('+(e.message||e)+'). Confira o endereço e a chave do Supabase (supabaseUrl e supabaseKey).'); setFase('login'); }
   };
-  const trocarConta=()=>{ guardarSessao(null); try{ window.google.accounts.id.disableAutoSelect(); }catch(e){} setMsg(''); setFase('login'); };
+  const trocarConta=()=>{ guardarSessao(null); try{ SB&&SB.auth.signOut(); }catch(e){} try{ window.google.accounts.id.disableAutoSelect(); }catch(e){} setMsg(''); setFase('login'); };
   const subirBase=async(obj)=>{
     setFase('carregando');
     try{
@@ -5650,7 +5698,8 @@ function App({nuvem}={}){
     if(!SESSAO){ setSync({estado:'sessao',msg:''}); return; }
     s.salvando=true; setSync({estado:'salvando',msg:''});
     try{
-      const r=await nuvemApi('salvar',{base:j,baseRev:s.rev,substituir:s.substituir});
+      let itensLog=[]; if(!s.substituir){ try{ itensLog=descreverMudancas(s.baseObj,JSON.parse(j)); }catch(e){} }
+      const r=await nuvemApi('salvar',{base:j,baseRev:s.rev,substituir:s.substituir,log:itensLog});
       if(r.ok){ s.rev=r.rev; s.baseJson=j; s.baseObj=JSON.parse(j); s.substituir=false; s.falhas=0;
         setSync({estado:'nuvem',msg:''});
         if(r.ajustado){   /* só o administrador muda e-mails e cargos: o servidor desfez e a tela volta ao que vale */
