@@ -698,6 +698,17 @@ a{color:inherit}
 .gt-lg i.dm{width:9px;height:9px;border-radius:0;transform:rotate(45deg)}
 .gt-nav{display:flex;gap:5px;align-items:center;margin-bottom:9px;flex-wrap:wrap}
 .gt-nav .esp{margin-left:auto}
+.gt-h{position:sticky;top:0;z-index:5}
+.gt-h,.gt-r{grid-template-columns:var(--gt-lab,250px) minmax(0,1fr)}
+.gt-sc.apertado .gt-dd{height:15px}
+.gt-sc.apertado .gt-dd>div{font-size:0;padding:0;border-left-color:transparent}
+/* No painel do cliente o cronograma faz parte da tela: sem moldura nem rolagem
+   próprias, de ponta a ponta do bloco, com as datas presas no topo ao rolar.
+   O top negativo desconta o respiro de cima do .pnl-b. */
+.bl.cl-cron{padding-left:0;padding-right:0}
+.cl-cron>.cl-sec-h,.cl-cron .gt-nav,.cl-cron .gt-lg,.cl-cron .cl-semanas{padding-left:16px;padding-right:16px}
+.cl-cron .gt{border-width:1px 0;border-radius:0;overflow:visible}
+.cl-cron .gt-h{top:-20px}
 .gt-vz{padding:16px;text-align:center;color:var(--text-3);font-size:.8rem}
 .cl-topo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;
   background:#fff;border:1px solid var(--border);border-radius:13px;padding:12px 16px;margin-bottom:12px}
@@ -20239,7 +20250,7 @@ function PainelCliente({p,db,go,close,prjs,abrirProjeto,mexerCli,podeMexer,mover
           </div>
         </div>
 
-        <div className="bl" id="cl-cronograma">
+        <div className="bl cl-cron" id="cl-cronograma">
           <div className="cl-sec-h"><h4>Cronograma</h4>
             <span className="mais" style={{display:'flex',gap:5}}>
               {cron==='gantt'&&<button className={'btn btn-sm '+(cronAb?'btn-primary':'btn-ghost')}
@@ -20248,9 +20259,9 @@ function PainelCliente({p,db,go,close,prjs,abrirProjeto,mexerCli,podeMexer,mover
               <button className={'btn btn-sm '+(cron==='lista'?'btn-primary':'btn-ghost')} onClick={()=>setCron('lista')}>Lista</button>
             </span></div>
           {cron==='gantt'
-            ? <div className="cl-rola"><GanttCliente p={p} db={db} prjs={prjs} hoje={hoje}
-                abrirProjeto={abrirProjeto} soAbertas={cronAb}/></div>
-            : <div className="cl-rola">
+            ? <GanttCliente p={p} db={db} prjs={prjs} hoje={hoje}
+                abrirProjeto={abrirProjeto} soAbertas={cronAb}/>
+            : <div className="cl-semanas">
             {semanas.map(w=>(<div key={w.ini} className={'cl-sem'+(w.agora?' agora':'')}>
               <div className="cl-sem-q"><b>{w.rot}</b><span>{w.agora?'esta semana':''}</span></div>
               <div>
@@ -20327,6 +20338,11 @@ function GanttCliente({p,db,prjs,hoje,abrirProjeto,soAbertas}){
   const dias=(a,b)=>Math.round((dLocal(b)-dLocal(a))/86400000);
   const quem=(a)=>respsDe(a).map(w=>member(db,w).name).filter(Boolean).join(', ')||'sem responsável';
 
+  /* largura da área das datas: com o dia estreito demais, o cabeçalho mostra só as semanas */
+  const [area,setArea]=useState(null), [larg,setLarg]=useState(0);
+  useEffect(()=>{ if(!area) return; const ro=new ResizeObserver(()=>setLarg(area.clientWidth));
+    ro.observe(area); return ()=>ro.disconnect(); },[area]);
+
   const linhas=useMemo(()=>{
     const L=[], ts=(p.activities||[]).filter(a=>a.column!=='cancelado'&&a.date);
     const aberta=(a)=>a.column!=='concluido';
@@ -20382,7 +20398,8 @@ function GanttCliente({p,db,prjs,hoje,abrirProjeto,soAbertas}){
 
   const fim=mais(R.ini,R.n-1);
   const pos=(iso)=>dias(R.ini,iso)/R.n*100;
-  const cols='repeat('+R.n+',1fr)';
+  const cols='repeat('+R.n+',minmax(0,1fr))';
+  const apertado=larg>0&&larg/R.n<11;
   const fundo=[]; const cab=[]; const sem=[];
   for(let i=0;i<R.n;i++){ const d=mais(R.ini,i), fds=ehFimDeSemana(d), pas=d<hoje;
     fundo.push(<div key={i} className={(fds?'we ':'')+(pas?'past ':'')+(i%7===0?'wk0':'')}></div>);
@@ -20439,8 +20456,8 @@ function GanttCliente({p,db,prjs,hoje,abrirProjeto,soAbertas}){
     <div className="gt" style={{'--gt-lab':'250px'}}>
       <div className="gt-h">
         <div className="lab">Atividade</div>
-        <div className="gt-sc">
-          <div className="gt-wk" style={{gridTemplateColumns:'repeat('+Math.round(R.n/7)+',1fr)'}}>{sem}</div>
+        <div className={'gt-sc'+(apertado?' apertado':'')} ref={setArea}>
+          <div className="gt-wk" style={{gridTemplateColumns:'repeat('+Math.round(R.n/7)+',minmax(0,1fr))'}}>{sem}</div>
           <div className="gt-dd" style={{gridTemplateColumns:cols}}>{cab}</div>
           {hj!=null&&<span className="gt-hj-r" style={{left:hj+'%'}}>hoje {fmtBR(hoje).slice(0,5)}</span>}
         </div>
