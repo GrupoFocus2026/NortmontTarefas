@@ -4644,7 +4644,7 @@ const ABAS = [
   {k:'settings', label:'Configurações'},
 ];
 // o que um COLABORADOR novo enxerga por padrão (admin vê tudo, sempre)
-const ABAS_PADRAO_COLAB = ['dashboard','tasks','sprint','projects','coord','calendar','tools','analise','noticias','funcionamento'];
+const ABAS_PADRAO_COLAB = ['dashboard','tasks','sprint','projects','calendar','tools','analise','noticias','funcionamento'];
 const PAPEIS = [{k:'admin',label:'Administrador'},{k:'colaborador',label:'Colaborador'}];
 
 // ===== helpers de datas / semáforo / semana =====
@@ -7235,13 +7235,14 @@ let EU_ATUAL=(()=>{ try{return localStorage.getItem(EU_KEY)||'';}catch(e){return
      Calendário, Ferramentas, Funcionamento Geral e Configurações (sem as
      ações que substituem ou apagam a base).
    · Visualizador: por enquanto, as mesmas abas do Editor.
+   Coordenadores é só do Administrador, como Equipe, Contratos e Histórico.
    O cargo de cada pessoa é definido em Equipe. Quem ainda não disse
    quem é fica com o acesso de Editor até escolher o nome.
    ------------------------------------------------------------ */
 /* Notícias entra aqui porque quem atende o cliente é quem mais usa o
    radar do setor — e notícia pública não é informação sensível como
    contrato, acessos ou histórico. */
-const ABAS_EDITOR=['dashboard','sprint','tasks','projects','coord','calendar','tools','noticias','funcionamento','settings'];
+const ABAS_EDITOR=['dashboard','sprint','tasks','projects','calendar','tools','noticias','funcionamento','settings'];
 const CARGO_DESC={
   admin:'Acessa e altera todo o sistema',
   editor:'Dashboard, Sprint (só o andamento), Tarefas, Clientes, Calendário, Ferramentas, Funcionamento Geral e Configurações',
