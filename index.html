@@ -4815,7 +4815,7 @@ async function nuvemApi(acao,dados){
   if(!SB) throw new Error('Não consegui carregar a biblioteca do Supabase. Confira a internet.');
   switch(acao){
     case 'entrar':{
-      const {data,error}=await SB.auth.signInWithIdToken({provider:'google',token:dados.credential});
+      const {data,error}=await SB.auth.signInWithIdToken({provider:'google',token:dados.credential,nonce:GSI_NONCE||undefined});
       if(error) return {ok:false,erro:error.message};
       const u=data.user||{}, md=u.user_metadata||{};
       const email=String(u.email||'').toLowerCase();
@@ -4847,7 +4847,14 @@ async function nuvemApi(acao,dados){
     default: return {ok:false,erro:'ação desconhecida'};
   }
 }
-let GSI_PROMISE=null, GSI_CB=null;
+let GSI_PROMISE=null, GSI_CB=null, GSI_NONCE='';
+/* Nonce do login: o Google recebe o SHA-256 (hex) e o Supabase recebe o valor puro,
+   que ele confere contra o que veio dentro do token do Google. */
+async function novoNonce(){
+  const bruto=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bruto));
+  return {bruto,hash:Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('')};
+}
 function carregarGoogle(){
   if(GSI_PROMISE) return GSI_PROMISE;
   GSI_PROMISE=new Promise((ok,falha)=>{
@@ -4861,10 +4868,10 @@ function carregarGoogle(){
 function BotaoGoogle({onCredencial,largura}){
   const ref=useRef(null); const [erro,setErro]=useState('');
   useEffect(()=>{ let vivo=true;
-    carregarGoogle().then(()=>{
+    Promise.all([carregarGoogle(),novoNonce()]).then(([,nonce])=>{
       if(!vivo||!ref.current) return;
-      GSI_CB=onCredencial;
-      window.google.accounts.id.initialize({client_id:String(NUVEM_CFG.clientId).trim(),
+      GSI_CB=onCredencial; GSI_NONCE=nonce.bruto;
+      window.google.accounts.id.initialize({client_id:String(NUVEM_CFG.clientId).trim(),nonce:nonce.hash,
         callback:(r)=>{ if(GSI_CB) GSI_CB(r.credential); },auto_select:true,cancel_on_tap_outside:false,use_fedcm_for_prompt:true});
       window.google.accounts.id.renderButton(ref.current,{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'pt-BR',width:largura||280});
     }).catch(e=>setErro(e.message));
