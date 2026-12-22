@@ -883,6 +883,17 @@ select.pj-inp{cursor:pointer;max-width:165px;text-overflow:ellipsis}
 .pj-ent-l2 .pj-inp{margin:0 0 0 -6px;text-align:left}
 @media(max-width:700px){.pj-l.edita{flex-wrap:wrap}.pj-l.edita .nm{flex:1 1 calc(100% - 32px)}
   .pj-l.edita .pj-campos{width:100%;padding-left:29px;flex-wrap:wrap}.pj-esc button{width:32px;height:32px}}
+/* novo projeto */
+.np-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:18px}
+.np-mod{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;text-align:left;border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;background:#fff;cursor:pointer;font:inherit}
+.np-mod b{display:block;font-size:.88rem;color:var(--navy);margin-bottom:4px}
+.np-mod span{display:block;font-size:.76rem;line-height:1.45;color:var(--text-2)}
+.np-mod:hover{border-color:var(--brand)}
+.np-mod.on{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);background:#f3f8f8}
+.np-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.np-cima .overlay{z-index:90}
+.np-tag{margin-left:6px;font-weight:600;white-space:nowrap}
+.pj-obj-l1 .pj-dt{padding:0 4px;font-size:.76rem;color:var(--text-2)}
 .pj-vazio{font-size:.78rem;color:var(--text-3);padding:6px 2px}
 .pj-fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px;margin-bottom:16px}
 .pj-fx div{border:1px solid var(--border);border-radius:9px;padding:8px 11px}
@@ -12519,6 +12530,51 @@ function apagaObjetivo(pr,prjId,oid){
   x.objetivos=(x.objetivos||[]).filter(z=>z.id!==oid);
   (pr.activities||[]).forEach(a=>{ if(a.objId===oid) a.objId=null; });
 }
+/* Dois modelos de projeto. O completo parte de um problema e tem metas
+   medidas por indicador. O simples é para o que está sendo tocado agora:
+   objetivos, demandas, entregáveis e responsáveis, sem meta nenhuma.
+   Projeto sem `modelo` (todos os antigos) é o completo. Trocar de modelo
+   só esconde campos: nada do que foi preenchido se perde. */
+const PRJ_MODELOS=[['simples','Simples','Para algo específico que está sendo tocado agora: objetivos, demandas, entregáveis e responsáveis, sem metas.'],
+  ['metas','Com metas','Parte de um problema do cliente, com indicador, meta, prioridade e ligação com a Matriz de Maturidade.']];
+const ehSimples=(x)=>!!x&&x.modelo==='simples';
+const gutPrj=(x)=>ehSimples(x)? 0 : (+x.impacto||0)*(+x.urgencia||0)*(+x.base||0);
+function criaProjeto(pr,f){
+  const x={...prjVazio('P'+((pr.projetos||[]).length+1)),id:f.id,modelo:f.modelo,nome:f.nome.trim(),lider:f.lider||'',
+    inicio:f.inicio||'',prazo:f.prazo||'',col:f.col,objetivos:[]};
+  if(f.col==='andamento') x.aberto=hojeISO();
+  pr.projetos=[...(pr.projetos||[]),x];
+}
+/* Janela de criação. `clientes` com um só item: o cliente já está decidido. */
+function NovoProjetoModal({db,clientes,lider,close,onCriar}){
+  const unico=clientes.length===1? clientes[0].id : '';
+  const [f,setF]=useState({modelo:'simples',nome:'',cliente:unico,lider:lider||(unico&&clientes[0].coordinator)||'',inicio:hojeISO(),prazo:'',col:'andamento'});
+  const set=(k,v)=>setF(y=>({...y,[k]:v}));
+  const pronto=!!f.nome.trim()&&!!f.cliente;
+  const criar=()=>{ if(pronto) onCriar(f.cliente,{...f,id:uid()}); };
+  return (<div className="overlay" onClick={close}><div className="modal" onClick={e=>e.stopPropagation()}>
+    <div className="modal-h"><h3>Novo projeto</h3><button className="x" onClick={close}>{I.x}</button></div>
+    <div className="modal-b">
+      <div className="np-mods">{PRJ_MODELOS.map(([k,rot,txt])=><button key={k} type="button" aria-pressed={f.modelo===k}
+        className={'np-mod'+(f.modelo===k?' on':'')} onClick={()=>set('modelo',k)}><b>{rot}</b><span>{txt}</span></button>)}</div>
+      <div className="fld"><label className="req">Nome</label><input className="inp" value={f.nome} autoFocus
+        placeholder={f.modelo==='simples'?'Ex.: Organizar a documentação do banco':'Ex.: Reduzir a inadimplência'}
+        onChange={e=>set('nome',e.target.value)} onKeyDown={e=>{ if(e.key==='Enter') criar(); }}/></div>
+      {!unico&&<div className="fld"><label className="req">Cliente</label><select className="sel" value={f.cliente} onChange={e=>set('cliente',e.target.value)}>
+        <option value="">escolha o cliente</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
+      <div className="np-g">
+        <div className="fld"><label>Líder</label><select className="sel" value={f.lider} onChange={e=>set('lider',e.target.value)}>
+          <option value="">definir depois</option>{(db.team||[]).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
+        <div className="fld"><label>Situação</label><select className="sel" value={f.col} onChange={e=>set('col',e.target.value)}>
+          {PRJ_COLS.filter(c=>c[0]!=='concluido').map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></div>
+        <div className="fld"><label>Início</label><input type="date" className="inp" value={f.inicio} onChange={e=>set('inicio',e.target.value)}/></div>
+        <div className="fld"><label>Prazo</label><input type="date" className="inp" value={f.prazo} onChange={e=>set('prazo',e.target.value)}/></div>
+      </div>
+    </div>
+    <div className="modal-f"><button className="btn btn-ghost" onClick={close}>Cancelar</button>
+      <button className="btn btn-primary" disabled={!pronto} onClick={criar}>Criar projeto</button></div>
+  </div></div>);
+}
 const novoEntregavel=(x,nome)=>({...entVazia(),nome:(nome||'').trim()||'Novo entregável',resp:x.lider||''});
 
 function NovoItemPrj({placeholder,onAdd}){
@@ -12772,11 +12828,11 @@ function TabProjetos({p,mutate}){
     pilaresAtivos(mat).forEach(pil=>gapsDoPilar(mat,pil).filter(g=>g.nivel<=3)
       .forEach(g=>out.push({pilar:pil.nome,pilarId:pil.id,...g})));
     return out;},[mat]);
-  const gut=(x)=>(+x.impacto||0)*(+x.urgencia||0)*(+x.base||0);
+  const gut=gutPrj;
+  const [criando,setCriando]=useState(false);
 
   const setPrj=(id,k,v)=>mutate(pr=>{const x=(pr.projetos||[]).find(y=>y.id===id); if(x) x[k]=v;});
-  const novo=()=>{ const n=lista.length+1; const novoP={...prjVazio('P'+n),objetivos:[objVazio()],lider:(p.coordinator||''),inicio:hojeISO()};
-    mutate(pr=>{ pr.projetos=[...(pr.projetos||[]),novoP]; }); setAberto(novoP.id); };
+  const criar=(_,f)=>{ mutate(pr=>criaProjeto(pr,f)); setCriando(false); setAberto(f.id); };
   const excluir=(x)=>{ const n=tarefasDoProjeto(p,x.id).length;
     if(!confirm('Excluir o projeto "'+(x.nome||x.cod)+'"?'+(n?'\n\nAs '+n+' tarefas continuam no cliente, sem vínculo com o projeto.':''))) return;
     mutate(pr=>{ pr.projetos=(pr.projetos||[]).filter(y=>y.id!==x.id);
@@ -12834,7 +12890,7 @@ function TabProjetos({p,mutate}){
   /* ---------------- ficha do projeto ---------------- */
   const x=lista.find(y=>y.id===aberto);
   if(x){
-    const r=resumoProjeto(p,x);
+    const r=resumoProjeto(p,x), simples=ehSimples(x);
     const g=gaps.find(y=>y.pilarId===x.pilar&&y.id===x.gapId);
     const colInfo=PRJ_COLS.find(c=>c[0]===x.col)||PRJ_COLS[0];
     const Area=({k,lab,ph,rows})=>(<div className="prj-campo" key={k}><label>{lab}</label>
@@ -12878,6 +12934,8 @@ function TabProjetos({p,mutate}){
               onCommit={v=>setPrj(x.id,'objetivo',v)}/>
           </div>
           <div className="row" style={{gap:8,alignItems:'center'}}>
+            <select className="mini-sel" value={simples?'simples':'metas'} title="Modelo do projeto" onChange={e=>setPrj(x.id,'modelo',e.target.value)}>
+              {PRJ_MODELOS.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
             <select className="mini-sel" style={{color:colInfo[2],fontWeight:800}} value={x.col} onChange={e=>mover(x,e.target.value)}>
               {PRJ_COLS.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
             <button className="btn btn-ghost btn-sm" onClick={()=>excluir(x)}>excluir</button>
@@ -12890,9 +12948,9 @@ function TabProjetos({p,mutate}){
           <div className="prj-equipe"><label>Equipe do projeto</label><SelResps db={db} valor={x.equipe||[]} onChange={l=>setPrj(x.id,'equipe',l)}/></div>
           <div><label>Início</label><input type="date" className="inp" value={x.inicio||''} onChange={e=>setPrj(x.id,'inicio',e.target.value)}/></div>
           <div><label>Prazo final</label><input type="date" className="inp" value={x.prazo||''} style={r.atrasado?{color:'#B33A3A',fontWeight:700}:null} onChange={e=>setPrj(x.id,'prazo',e.target.value)}/></div>
-          <div><label>Prioridade (Impacto × Urgência × Base)</label><div className="row" style={{gap:4,alignItems:'center'}}>
+          {!simples&&<div><label>Prioridade (Impacto × Urgência × Base)</label><div className="row" style={{gap:4,alignItems:'center'}}>
             {['impacto','urgencia','base'].map(k=><select key={k} className="mini-sel" style={{width:46}} value={x[k]||3} title={k} onChange={e=>setPrj(x.id,k,+e.target.value)}>
-              {[1,2,3,4,5].map(n=><option key={n} value={n}>{n}</option>)}</select>)}<span className="prj-gut" style={{fontSize:'.85rem'}}>{gut(x)}</span></div></div>
+              {[1,2,3,4,5].map(n=><option key={n} value={n}>{n}</option>)}</select>)}<span className="prj-gut" style={{fontSize:'.85rem'}}>{gut(x)}</span></div></div>}
         </div>
         <div className="prj-kpis">
           <div><b>{r.atingidos}/{r.objs.length}</b><span>objetivos atingidos</span></div>
@@ -12905,7 +12963,7 @@ function TabProjetos({p,mutate}){
       </div>
 
       {/* 1 · problema */}
-      <div className="card card-pad prj-sec">
+      {!simples&&<div className="card card-pad prj-sec">
         <div className="prj-sec-h"><span className="prj-n">1</span><h3>O problema</h3><span className="sub">a dor do cliente que motivou o projeto</span></div>
         <div className="prj-canvas">
           {Area({k:"problema",lab:"Qual é o problema / a dor",ph:"Descreva o que está acontecendo e incomoda o cliente",rows:4})}
@@ -12921,11 +12979,11 @@ function TabProjetos({p,mutate}){
             {gaps.map(gp=><option key={gp.pilarId+gp.id} value={gp.pilarId+'|'+gp.id}>N{gp.nivel} · {gp.pilar}: {gp.texto}</option>)}</select>
           {g&&<span className="prj-tag">{g.pilar}</span>}
         </div>
-      </div>
+      </div>}
 
       {/* 2 · objetivos e tarefas */}
       <div className="card card-pad prj-sec">
-        <div className="prj-sec-h"><span className="prj-n">2</span><h3>Etapas, objetivos e tarefas</h3><span className="sub">o que precisa ser alcançado · cada tarefa fica ligada a um objetivo</span>
+        <div className="prj-sec-h"><span className="prj-n">{simples?1:2}</span><h3>Etapas, objetivos e tarefas</h3><span className="sub">o que precisa ser alcançado · cada tarefa fica ligada a um objetivo</span>
           <button className="btn btn-ghost btn-sm" style={{marginLeft:'auto'}} onClick={()=>addObj(x.id)}>{I.plus} objetivo</button></div>
         {(x.objetivos||[]).map((o,i)=>{ const ts=r.ts.filter(a=>a.objId===o.id); const fe=ts.filter(a=>a.column==='concluido').length;
           const pi=progIndicador(o); const st=OBJ_ST.find(s=>s[0]===o.status)||OBJ_ST[0];
@@ -12938,31 +12996,32 @@ function TabProjetos({p,mutate}){
               <button className="icon-btn" style={{width:24,height:24}} title="Excluir objetivo" onClick={()=>delObj(x.id,o)}>{I.x}</button>
             </div>
             <div className="prj-obj-g">
-              <div><label>Indicador (como medir)</label><LiveInput className="inp" value={o.indicador} placeholder="Ex.: margem líquida %" onCommit={v=>setObj(x.id,o.id,'indicador',v)}/></div>
+              {!simples&&<><div><label>Indicador (como medir)</label><LiveInput className="inp" value={o.indicador} placeholder="Ex.: margem líquida %" onCommit={v=>setObj(x.id,o.id,'indicador',v)}/></div>
               <div><label>Linha de base</label><LiveInput className="inp" value={o.base} placeholder="hoje" onCommit={v=>setObj(x.id,o.id,'base',v)}/></div>
               <div><label>Meta</label><LiveInput className="inp" value={o.meta} placeholder="onde chegar" onCommit={v=>setObj(x.id,o.id,'meta',v)}/></div>
-              <div><label>Valor atual</label><LiveInput className="inp" value={o.atual} placeholder="última medição" onCommit={v=>setObj(x.id,o.id,'atual',v)}/></div>
+              <div><label>Valor atual</label><LiveInput className="inp" value={o.atual} placeholder="última medição" onCommit={v=>setObj(x.id,o.id,'atual',v)}/></div></>}
               <div><label>Prazo</label><input type="date" className="inp" value={o.prazo||''} onChange={e=>setObj(x.id,o.id,'prazo',e.target.value)}/></div>
             </div>
             <div className="prj-obj-pr">
-              <span>Indicador: <b style={{color:pi==null?'var(--text-3)':pi>=1?'#2F8F6E':'#3F598C'}}>{pi==null?'preencha base, meta e atual':fmtPct(pi)+' do caminho'}</b></span>
-              {pi!=null&&<div className="bar-track" style={{height:6,flex:1,maxWidth:220}}><div className="bar-fill" style={{width:Math.min(100,pi*100)+'%',background:pi>=1?'#2F8F6E':'#3F598C'}}></div></div>}
+              {!simples&&<span>Indicador: <b style={{color:pi==null?'var(--text-3)':pi>=1?'#2F8F6E':'#3F598C'}}>{pi==null?'preencha base, meta e atual':fmtPct(pi)+' do caminho'}</b></span>}
+              {!simples&&pi!=null&&<div className="bar-track" style={{height:6,flex:1,maxWidth:220}}><div className="bar-fill" style={{width:Math.min(100,pi*100)+'%',background:pi>=1?'#2F8F6E':'#3F598C'}}></div></div>}
               <span>Tarefas: <b>{fe}/{ts.length}</b></span>
               <span>Horas: <b>{fmtHoras(horasConsultor(ts.filter(a=>a.column==='concluido')))}/{fmtHoras(horasConsultor(ts))}h</b></span>
             </div>
             {Tabela({ts})}
             <NovaTarefaPrj team={db.team||[]} onAdd={(nm,q,d,h)=>addTarefa(x.id,o.id,nm,q,d,h)}/>
           </div>); })}
-        {!(x.objetivos||[]).length&&<div className="muted" style={{fontSize:'.8rem'}}>Defina os objetivos finais do projeto: o resultado que o cliente vai ter ao final. Cada objetivo recebe suas tarefas.</div>}
-        {r.semObj.length>0&&<div className="prj-obj" style={{borderLeftColor:'#c9d2d0',background:'#fafbfb'}}>
-          <div className="prj-obj-h"><span className="prj-obj-n" style={{background:'#c9d2d0'}}>—</span><b style={{flex:1,fontSize:'.86rem'}}>Tarefas sem objetivo</b>
+        {!simples&&!(x.objetivos||[]).length&&<div className="muted" style={{fontSize:'.8rem'}}>Defina os objetivos finais do projeto: o resultado que o cliente vai ter ao final. Cada objetivo recebe suas tarefas.</div>}
+        {(simples||r.semObj.length>0)&&<div className="prj-obj" style={{borderLeftColor:'#c9d2d0',background:'#fafbfb'}}>
+          <div className="prj-obj-h"><span className="prj-obj-n" style={{background:'#c9d2d0'}}>—</span><b style={{flex:1,fontSize:'.86rem'}}>{simples?'Demandas e tarefas':'Tarefas sem objetivo'}</b>
             <span className="muted" style={{fontSize:'.72rem'}}>ligue cada uma a um objetivo na última coluna</span></div>
-          {Tabela({ts:r.semObj})}</div>}
+          {Tabela({ts:r.semObj})}
+          {simples&&<NovaTarefaPrj team={db.team||[]} placeholder="+ nova demanda" onAdd={(nm,q,d,h)=>addTarefa(x.id,null,nm,q,d,h)}/>}</div>}
       </div>
 
       {/* 3 · escopo */}
       <div className="card card-pad prj-sec">
-        <div className="prj-sec-h"><span className="prj-n">3</span><h3>Escopo, entregáveis e riscos</h3></div>
+        <div className="prj-sec-h"><span className="prj-n">{simples?2:3}</span><h3>Escopo, entregáveis e riscos</h3></div>
         <div className="prj-canvas">
           {Area({k:"escopo",lab:"Escopo",ph:"O que está dentro"})}
           {Area({k:"naoEscopo",lab:"Fora do escopo",ph:"O que não faremos"})}
@@ -13014,7 +13073,7 @@ function TabProjetos({p,mutate}){
         const porPessoa=(db.team||[]).map(m=>({m,h:horasTarefa(r.feitas.filter(a=>temResp(a,m.id))),hp:horasTarefa(r.ts.filter(a=>temResp(a,m.id)))})).filter(y=>y.hp>0).sort((a,b)=>b.h-a.h);
         const objNome=(id)=>{ const k=(x.objetivos||[]).findIndex(o=>o.id===id); return k<0? '—' : 'O'+(k+1); };
         return (<div className="card card-pad prj-sec">
-        <div className="prj-sec-h"><span className="prj-n">4</span><h3>Encerramento</h3>
+        <div className="prj-sec-h"><span className="prj-n">{simples?3:4}</span><h3>Encerramento</h3>
           <span className="sub">{x.col==='concluido'?'projeto concluído'+(x.fechado?' em '+fmtBR(x.fechado):''):'o resultado real do projeto · os números se atualizam sozinhos; os textos você preenche ao concluir'}</span></div>
 
         <div className="prj-res-kpis">
@@ -13027,7 +13086,7 @@ function TabProjetos({p,mutate}){
         </div>
 
         <div className="prj-res-g">
-          <div>
+          {!simples&&<div>
             <div className="prj-res-t">Objetivos · de onde saiu e onde chegou</div>
             {(x.objetivos||[]).length? <table className="tbl prj-res-tab"><thead><tr><th></th><th>Indicador</th><th>Base</th><th>Meta</th><th>Resultado</th><th>Situação</th></tr></thead>
               <tbody>{(x.objetivos||[]).map((o,k)=>{ const st=OBJ_ST.find(z=>z[0]===o.status)||OBJ_ST[0];
@@ -13035,7 +13094,7 @@ function TabProjetos({p,mutate}){
                   <td className="num">{o.base||'—'}</td><td className="num">{o.meta||'—'}</td><td className="num"><b>{o.atual||'—'}</b></td>
                   <td><span style={{color:st[2],fontWeight:800,fontSize:'.74rem'}}>{st[1]}</span></td></tr>); })}</tbody></table>
               : <div className="muted" style={{fontSize:'.78rem'}}>Sem objetivos.</div>}
-          </div>
+          </div>}
           <div>
             <div className="prj-res-t">Horas por pessoa · executadas / planejadas</div>
             {porPessoa.length? porPessoa.map(y=>(<div key={y.m.id} className="prj-res-p"><Avatar db={db} id={y.m.id} size="sm"/><span>{y.m.name}</span>
@@ -13108,10 +13167,10 @@ function TabProjetos({p,mutate}){
           <div className="seg-ctrl"><button className={vista==='quadro'?'on':''} onClick={()=>setVista('quadro')}>Quadro</button>
             <button className={vista==='lista'?'on':''} onClick={()=>setVista('lista')}>Lista</button>
             <button className={vista==='crono'?'on':''} onClick={()=>setVista('crono')}>Cronograma</button></div>
-          <button className="btn btn-primary btn-sm" onClick={novo}>{I.plus} Novo projeto</button>
+          <button className="btn btn-primary btn-sm" onClick={()=>setCriando(true)}>{I.plus} Novo projeto</button>
         </div>
       </div>
-      <div className="muted" style={{fontSize:'.73rem',marginTop:10}}>Cada projeto parte de um problema do cliente, tem objetivos finais mensuráveis e as tarefas ficam ligadas a esses objetivos. Clique num projeto para abrir a ficha completa.</div>
+      <div className="muted" style={{fontSize:'.73rem',marginTop:10}}>O projeto com metas parte de um problema do cliente e tem objetivos mensuráveis. O simples serve para algo específico, com demandas e entregas, sem metas. Clique num projeto para abrir a ficha completa.</div>
     </div>
 
     {vista==='crono'? <CronogramaPrj p={p} lista={lista} db={db} mutate={mutate} onAbrir={id=>setAberto(id)} onTarefa={a=>setModalT(paraEdicao(a))}/>
@@ -13125,9 +13184,9 @@ function TabProjetos({p,mutate}){
               <div className="row" style={{gap:6,alignItems:'baseline'}}>
                 <span className="prj-cod">{y.cod}</span>
                 <b style={{fontSize:'.82rem',flex:1,lineHeight:1.3}}>{y.nome||'sem nome'}</b>
-                <span className="prj-gut" title="Impacto × Urgência × Base">{gut(y)}</span>
+                {ehSimples(y)? <span className="prj-tag">simples</span> : <span className="prj-gut" title="Impacto × Urgência × Base">{gut(y)}</span>}
               </div>
-              {y.problema&&<div className="prj-dor" title={y.problema}>Dor: {y.problema}</div>}
+              {!ehSimples(y)&&y.problema&&<div className="prj-dor" title={y.problema}>Dor: {y.problema}</div>}
               <div className="bar-track" style={{height:5,margin:'7px 0 5px'}}><div className="bar-fill" style={{width:(rr.pct*100)+'%',background:'var(--green)'}}></div></div>
               <div className="row" style={{gap:6,flexWrap:'wrap',alignItems:'center'}}>
                 <span className="prj-tag" title="objetivos atingidos">◎ {rr.atingidos}/{rr.objs.length}</span>
@@ -13147,16 +13206,17 @@ function TabProjetos({p,mutate}){
         <tbody>{res.sort((a,b)=>gut(b.x)-gut(a.x)).map(({x:y,r:rr})=>{ const ci=PRJ_COLS.find(c=>c[0]===y.col)||PRJ_COLS[0];
           return (<tr key={y.id} onClick={()=>setAberto(y.id)} style={{cursor:'pointer'}}>
             <td><span className="prj-cod">{y.cod}</span> <b>{y.nome||'sem nome'}</b></td>
-            <td className="muted" style={{maxWidth:260,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}} title={y.problema||''}>{y.problema||'—'}</td>
+            <td className="muted" style={{maxWidth:260,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}} title={(ehSimples(y)?y.objetivo:y.problema)||''}>{(ehSimples(y)?y.objetivo:y.problema)||'—'}</td>
             <td><span style={{color:ci[2],fontWeight:800,fontSize:'.76rem'}}>{ci[1]}</span></td>
             <td>{y.lider? <span className="row" style={{gap:5}}><Avatar db={db} id={y.lider} size="sm"/>{member(db,y.lider).name.split(' ')[0]}</span> : '—'}</td>
             <td className="num">{rr.atingidos}/{rr.objs.length}</td>
             <td><div className="row" style={{gap:6,alignItems:'center'}}><div className="bar-track" style={{height:6,flex:1}}><div className="bar-fill" style={{width:(rr.pct*100)+'%',background:'var(--green)'}}></div></div><span className="num" style={{fontSize:'.74rem'}}>{rr.feitas.length}/{rr.ts.length}</span></div></td>
             <td className="num">{fmtHoras(rr.hFeito)}/{fmtHoras(rr.hTot)}h</td>
             <td className="num" style={rr.atrasado?{color:'#B33A3A',fontWeight:700}:null}>{y.prazo?fmtBR(y.prazo):'—'}</td>
-            <td><span className="prj-gut">{gut(y)}</span></td>
+            <td>{ehSimples(y)? <span className="prj-tag">simples</span> : <span className="prj-gut">{gut(y)}</span>}</td>
           </tr>); })}</tbody></table></div>
         {!lista.length&&<div className="empty" style={{padding:30}}>Nenhum projeto ainda.</div>}</div>}
+    {criando&&<NovoProjetoModal db={db} clientes={[p]} close={()=>setCriando(false)} onCriar={criar}/>}
     {modalT&&<TaskModal db={db} init={modalT} close={()=>setModalT(null)} onSave={salvarT}/>}
   </div>);
 }
@@ -14096,7 +14156,7 @@ function htmlDiretoria(db,sp,clientes,op){
       if(!d.prjs.length) h+='<p class="mut">Nenhum projeto em andamento ou priorizado.</p>';
       else{ h+='<table class="tab"><thead><tr><th>Projeto</th><th>Situação</th><th>Objetivos</th><th style="width:28%">Avanço das tarefas</th><th class="n">Horas</th><th>Prazo</th></tr></thead><tbody>';
         d.prjs.forEach(({x,r})=>{ const ci=PRJ_COLS.find(c=>c[0]===x.col)||PRJ_COLS[0];
-          h+='<tr><td><b>'+escH(x.cod)+' · '+escH(x.nome||'sem nome')+'</b>'+(x.problema? '<div class="mut sm">'+escH(x.problema.length>140? x.problema.slice(0,139)+'…' : x.problema)+'</div>' : '')+'</td>'+
+          h+='<tr><td><b>'+escH(x.cod)+' · '+escH(x.nome||'sem nome')+'</b>'+(x.problema&&!ehSimples(x)? '<div class="mut sm">'+escH(x.problema.length>140? x.problema.slice(0,139)+'…' : x.problema)+'</div>' : '')+'</td>'+
             '<td><span style="color:'+ci[2]+';font-weight:700">'+ci[1]+'</span></td><td>'+r.atingidos+'/'+r.objs.length+' atingidos</td>'+
             '<td><div class="bar"><i style="width:'+Math.round(r.pct*100)+'%"></i></div><span class="sm">'+r.feitas.length+'/'+r.ts.length+' tarefas · '+Math.round(r.pct*100)+'%</span></td>'+
             '<td class="n">'+fH(r.hFeito)+' / '+fH(r.hTot)+'</td><td'+(r.atrasado?' class="red"':'')+'>'+(x.prazo?fmtBR(x.prazo):'—')+'</td></tr>'; });
@@ -20120,7 +20180,7 @@ function projetosDaCarteira(lista,hoje){
       if(x.col==='andamento'&&!x.inicio&&!x.prazo) travas.push('sem datas');
       if(!x.lider) travas.push('sem líder');
       out.push({x,p,r,prox,vencidas,ult,parado,abertas,travas,
-        gut:(+x.impacto||0)*(+x.urgencia||0)*(+x.base||0),
+        gut:gutPrj(x),
         peso: (r.atrasado?40:0)+r.atrasadas*6+(travas.length?10:0)
              +((x.col==='andamento'&&parado!=null&&parado>14)?25:0)});
     });
@@ -20270,7 +20330,7 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
         <label className="pj-h" title="Horas previstas"><LiveInput type="number" className="pj-hi" value={a.estHoras||''} placeholder="?"
           onCommit={v=>setTar(a.id,t=>tarefaHorasDef(t,v))}/>h</label>
       </> : null}/>); };
-  const gut=(+x.impacto||0)*(+x.urgencia||0)*(+x.base||0);
+  const gut=gutPrj(x), simples=ehSimples(x);
 
   return (<Painel titulo={podeMexer? <span className="pj-tit">
         <LiveInput className="prj-cod-inp" value={x.cod} placeholder="P1" onCommit={v=>setP('cod',v)}/>
@@ -20298,6 +20358,9 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
 
         <div className="bl">
           <h4>Ficha</h4>
+          <Info r="Modelo">{podeMexer? <select className="pj-inp" value={simples?'simples':'metas'}
+              title="Trocar o modelo só esconde ou mostra campos; nada se perde" onChange={e=>setP('modelo',e.target.value)}>
+              {PRJ_MODELOS.map(([k,rot])=><option key={k} value={k}>{rot}</option>)}</select> : (simples?'Simples':'Com metas')}</Info>
           {podeMexer? <>
             <Info r="Líder"><SelPessoa db={db} valor={x.lider} titulo="Líder do projeto" onChange={v=>setP('lider',v)}/></Info>
             <Info r="Dono no cliente"><LiveInput className="pj-inp" value={x.donoCliente} placeholder="definir" onCommit={v=>setP('donoCliente',v)}/></Info>
@@ -20315,6 +20378,7 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
           <Info r="Fechado em">{x.fechado? fmtBR(x.fechado):null}</Info>
           {podeMexer? <>
             {/* trocar o pilar desfaz o vínculo com a célula da matriz, que é do pilar antigo */}
+            {!simples&&<>
             <Info r="Pilar"><select className="pj-inp" value={x.pilar||''} title="Pilar da Matriz de Maturidade"
               onChange={e=>{ const v=e.target.value; mexer(y=>{ y.pilar=v; y.gapId=''; }); }}>
               <option value="">definir</option>
@@ -20323,22 +20387,22 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
             {[['impacto','Impacto'],['urgencia','Urgência'],['base','Base']].map(([k,rot])=>
               <Info key={k} r={rot}><span className="pj-esc">{[1,2,3,4,5].map(n=><button key={n} title={rot+' '+n}
                 className={(+x[k]||0)===n?'on':''} onClick={()=>setP(k,n)}>{n}</button>)}</span></Info>)}
-            <Info r="Prioridade (I×U×B)">{gut||null}</Info>
+            <Info r="Prioridade (I×U×B)">{gut||null}</Info></>}
             <div className="pj-txt" style={{marginTop:10}}><label>Equipe do projeto</label>
               <div className="pj-eq"><SelResps db={db} valor={x.equipe||[]} compacto onChange={l=>setP('equipe',l)}/></div></div>
-          </> : <>
+          </> : !simples&&<>
             <Info r="Pilar">{pilarNome}</Info>
             <Info r="Prioridade (I×U×B)">{gut? gut+' ('+(+x.impacto||0)+'×'+(+x.urgencia||0)+'×'+(+x.base||0)+')' : null}</Info>
           </>}
         </div>
 
-        {(podeMexer||x.objetivo||x.metaSucesso)&&<div className="bl">
-          <h4>Por que existe</h4>
-          {Texto('objetivo','','Em uma frase: o que este projeto entrega para o cliente')}
-          {Texto('metaSucesso','Meta de sucesso','Como saberemos que deu certo')}
+        {(podeMexer||x.objetivo||(!simples&&x.metaSucesso))&&<div className="bl">
+          <h4>{simples?'Do que se trata':'Por que existe'}</h4>
+          {Texto('objetivo','',simples?'O que está sendo feito e por quê':'Em uma frase: o que este projeto entrega para o cliente')}
+          {!simples&&Texto('metaSucesso','Meta de sucesso','Como saberemos que deu certo')}
         </div>}
 
-        {(podeMexer||x.escopo||x.naoEscopo)&&<div className="bl">
+        {((podeMexer&&!simples)||x.escopo||x.naoEscopo)&&<div className="bl">
           <h4>Escopo</h4>
           {Texto('escopo','','O que está dentro')}
           {Texto('naoEscopo','Fora do escopo','O que não faremos')}
@@ -20348,10 +20412,10 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
       <div>
         <div className="bl">
           <h4>Objetivos e o trabalho de cada um
-            <span>{objs.length? 'marque quando a meta for batida' : ''}</span></h4>
+            <span>{objs.length? (simples? 'marque quando estiver resolvido' : 'marque quando a meta for batida') : ''}</span></h4>
           {objs.length? objs.map(o=>{ const st=OBJ_ST.find(w=>w[0]===o.status)||OBJ_ST[0];
             const meus=ordT(r.ts.filter(a=>a.objId===o.id));
-            const pg=progIndicador(o);
+            const pg=simples? null : progIndicador(o);
             return (<div key={o.id} className={'pj-obj'+(o.status==='atingido'?' feito':'')}>
               {podeMexer&&<div className="pj-obj-h edita">
                 <button className={'pj-chk'+(o.status==='atingido'?' on':'')}
@@ -20361,15 +20425,16 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
                     <LiveInput className="prj-obj-t" value={o.titulo} placeholder="Objetivo (resultado a alcançar)" onCommit={v=>setObj(o.id,'titulo',v)}/>
                     <select className="mini-sel" style={{color:st[2],fontWeight:800}} value={o.status} title="Situação do objetivo"
                       onChange={e=>setObj(o.id,'status',e.target.value)}>{OBJ_ST.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
+                    {simples&&<span className="pj-dt" title="Prazo">{Data(o.prazo,'prazo',v=>setObj(o.id,'prazo',v),!!o.prazo&&o.prazo<hoje&&o.status!=='atingido')}</span>}
                     <button className="pj-x" title="Excluir objetivo" onClick={()=>delObj(o)}>{I.x}</button>
                   </div>
-                  <div className="prj-obj-g">
+                  {!simples&&<div className="prj-obj-g">
                     <div><label>Indicador</label><LiveInput className="inp" value={o.indicador} placeholder="como medir" onCommit={v=>setObj(o.id,'indicador',v)}/></div>
                     <div><label>Base</label><LiveInput className="inp" value={o.base} placeholder="de onde sai" onCommit={v=>setObj(o.id,'base',v)}/></div>
                     <div><label>Meta</label><LiveInput className="inp" value={o.meta} placeholder="onde chegar" onCommit={v=>setObj(o.id,'meta',v)}/></div>
                     <div><label>Hoje</label><LiveInput className="inp" value={o.atual} placeholder="última medição" onCommit={v=>setObj(o.id,'atual',v)}/></div>
                     <div><label>Prazo</label><span className="pj-dt">{Data(o.prazo,'definir',v=>setObj(o.id,'prazo',v),!!o.prazo&&o.prazo<hoje&&o.status!=='atingido')}</span></div>
-                  </div>
+                  </div>}
                   {pg!=null&&<div className="pj-ind-b"><div className="bar-track">
                     <div className="bar-fill" style={{width:Math.min(100,pg*100)+'%',
                       background:pg>=1?'#2F8F6E':'#3F598C'}}></div></div>
@@ -20381,7 +20446,7 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
                   title="Marcar como atingido" onClick={()=>objetivo(o)}>{o.status==='atingido'?I.check:null}</button>
                 <div className="pj-obj-t">
                   <b>{o.titulo||'sem título'}</b>
-                  {(o.indicador||o.meta!=='')&&<div className="pj-ind">{o.indicador||'indicador'}
+                  {!simples&&(o.indicador||o.meta!=='')&&<div className="pj-ind">{o.indicador||'indicador'}
                     {o.base!==''&&o.base!=null? ' · de '+o.base:''}{o.meta!==''&&o.meta!=null? ' para '+o.meta:''}
                     {o.atual!==''&&o.atual!=null? ' · hoje '+o.atual:''}</div>}
                   {pg!=null&&<div className="pj-ind-b"><div className="bar-track">
@@ -20397,17 +20462,18 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
                 {podeMexer&&<NovaTarefaPrj team={db.team||[]} onAdd={(nm,q,d,h)=>addTar(o.id,nm,q,d,h)}/>}
               </div>}
             </div>); })
-            : <div className="pj-vazio">{podeMexer? 'Comece pelo resultado que o cliente vai ter no final. Cada objetivo recebe suas tarefas.' : 'Nenhum objetivo cadastrado.'}</div>}
-          {podeMexer&&<NovoItemPrj placeholder="+ novo objetivo (ex.: Reduzir a inadimplência para 3%)" onAdd={addObj}/>}
+            : <div className="pj-vazio">{podeMexer? (simples? 'Divida o trabalho em objetivos, se ajudar, ou lance as demandas direto aqui embaixo.'
+              : 'Comece pelo resultado que o cliente vai ter no final. Cada objetivo recebe suas tarefas.') : 'Nenhum objetivo cadastrado.'}</div>}
+          {podeMexer&&<NovoItemPrj placeholder={simples?'+ novo objetivo (ex.: Documentação entregue ao banco)':'+ novo objetivo (ex.: Reduzir a inadimplência para 3%)'} onAdd={addObj}/>}
 
           {(podeMexer||soltas.length>0)&&<div className="pj-soltas">
-            <h4>Tarefas sem objetivo <span>{soltas.length||''}</span></h4>
+            <h4>{simples?'Demandas e tarefas':'Tarefas sem objetivo'} <span>{soltas.length||''}</span></h4>
             {soltas.map(a=>linhaT(a,true))}
-            {podeMexer&&<NovaTarefaPrj team={db.team||[]} placeholder="+ nova tarefa do projeto" onAdd={(nm,q,d,h)=>addTar(null,nm,q,d,h)}/>}
+            {podeMexer&&<NovaTarefaPrj team={db.team||[]} placeholder={simples?'+ nova demanda':'+ nova tarefa do projeto'} onAdd={(nm,q,d,h)=>addTar(null,nm,q,d,h)}/>}
           </div>}
         </div>
 
-        {(podeMexer||x.problema||x.causas||x.impactoCliente||x.evidencias)&&<div className="bl">
+        {!simples&&(podeMexer||x.problema||x.causas||x.impactoCliente||x.evidencias)&&<div className="bl">
           <h4>O problema <span>a dor do cliente que motivou o projeto</span></h4>
           <div className="pj-g2">
             {Texto('problema','Qual é o problema','O que está acontecendo e incomoda o cliente')}
@@ -20466,7 +20532,7 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
               : <div className="pj-vazio">Nada com data por aqui.</div>; })()}
         </div>
 
-        {(podeMexer||x.riscos)&&<div className="bl"><h4>Riscos</h4>
+        {(podeMexer||x.riscos)&&<div className="bl"><h4>{simples?'Riscos e observações':'Riscos'}</h4>
           {Texto('riscos','','O que pode travar e de quem dependemos')}</div>}
         {((podeMexer&&x.col==='concluido')||x.resultado||x.licao)&&<div className="bl">
           <h4>Fechamento</h4>
@@ -20482,7 +20548,7 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
 /* O painel do cliente: tudo o que a gestão precisa dele, em abas,
    sem sair do quadro. Só a aba Visão é de leitura; as outras deixam
    marcar, escrever e registrar. */
-function PainelCliente({p,db,go,close,prjs,abrirProjeto,mexerCli,podeMexer,moverPrj}){
+function PainelCliente({p,db,go,close,prjs,abrirProjeto,mexerCli,podeMexer,moverPrj,novoProjeto}){
   const [aba,setAba]=useState('visao');
   const [fl,setFl]=useState('abertas');
   const [cron,setCron]=useState('gantt');   // gantt | lista
@@ -20587,11 +20653,12 @@ function PainelCliente({p,db,go,close,prjs,abrirProjeto,mexerCli,podeMexer,mover
       <div>
         <div className="bl" id="cl-projetos">
           <div className="cl-sec-h"><h4>Projetos</h4>
-            <span className="mais">{podeMexer? 'arraste para mudar de coluna · clique para abrir' : 'clique para abrir'}</span></div>
+            <span className="mais">{podeMexer? 'arraste para mudar de coluna · clique para abrir' : 'clique para abrir'}</span>
+            {podeMexer&&novoProjeto&&<button className="btn btn-primary btn-sm" onClick={novoProjeto}>{I.plus} Novo projeto</button>}</div>
           {(prjs||[]).length
             ? <QuadroProjetos itens={prjs} go={go} db={db} mover={moverPrj} podeMexer={podeMexer}
                 abrir={(z)=>abrirProjeto(z.x.id)} semCliente/>
-            : <div className="cl-vazio">Este cliente ainda não tem projeto nenhum. Crie na ficha completa, aba Projetos.</div>}
+            : <div className="cl-vazio">Este cliente ainda não tem projeto nenhum.</div>}
         </div>
 
         <div className="bl" id="cl-tarefas">
@@ -21026,7 +21093,7 @@ function QuadroPorCliente({itens,lista,go,db,abrir,abrirCliente}){
         {meus.map(z=>{ const e=estadoProjeto(z);
           return (<div key={z.x.id} className={'qc-c e-'+e[0]} onClick={()=>abrir(z)}
               title="Clique para abrir o projeto">
-            <div className="qc-nome"><em>{z.x.cod}</em>{z.x.nome||'sem nome'}</div>
+            <div className="qc-nome"><em>{z.x.cod}</em>{z.x.nome||'sem nome'}{ehSimples(z.x)&&<span className="prj-tag np-tag">simples</span>}</div>
             <div className="between">
               <span className="qc-est" style={{color:e[0]==='nao'?'var(--text-3)':e[2]}}>{e[1]}</span>
               <span className="qc-pe">{z.r.feitas.length}/{z.r.ts.length} tarefas</span></div>
@@ -21065,7 +21132,7 @@ function QuadroProjetos({itens,go,db,mover,podeMexer,abrir,abrirCliente,semClien
           {!semCliente&&<div className="qp-cli" style={{cursor:abrirCliente?'pointer':'default'}}
             onClick={(ev)=>{ if(!abrirCliente) return; ev.stopPropagation(); abrirCliente(z.p.id); }}
             title={abrirCliente?'Abrir o painel do cliente':''}>{z.p.name}</div>}
-          <div className="qp-nome"><em>{z.x.cod}</em>{z.x.nome||'sem nome'}</div>
+          <div className="qp-nome"><em>{z.x.cod}</em>{z.x.nome||'sem nome'}{ehSimples(z.x)&&<span className="prj-tag np-tag">simples</span>}</div>
           <div className="bar-track"><div className="bar-fill" style={{width:(z.r.pct*100)+'%',background:cor}}></div></div>
           <div className="qp-meta"><span>{z.r.feitas.length}/{z.r.ts.length} tarefas</span>
             <span>{z.r.objs.length? z.r.atingidos+'/'+z.r.objs.length+' objetivos' : (z.r.ents.length? z.r.entregues+'/'+z.r.ents.length+' entregáveis' : 'sem objetivo')}</span></div>
@@ -21149,7 +21216,9 @@ function CoordenadorPage({id}){
   const ativosPrj=prjs.filter(z=>z.x.col==='andamento'||z.x.col==='priorizado');
   const travados=prjs.filter(z=>z.x.col!=='concluido'&&z.travas.length);
   const paradosPrj=prjs.filter(z=>z.x.col==='andamento'&&z.parado!=null&&z.parado>14);
-  const objTot=prjs.reduce((a,z)=>a+z.r.objs.length,0), objOk=prjs.reduce((a,z)=>a+z.r.atingidos,0);
+  /* só os projetos com metas contam para as metas da carteira */
+  const comMetas=prjs.filter(z=>!ehSimples(z.x));
+  const objTot=comMetas.reduce((a,z)=>a+z.r.objs.length,0), objOk=comMetas.reduce((a,z)=>a+z.r.atingidos,0);
   const entTot=prjs.reduce((a,z)=>a+z.r.ents.length,0), entOk=prjs.reduce((a,z)=>a+z.r.entregues,0);
   const semLider=prjs.filter(z=>z.x.col!=='concluido'&&!z.x.lider).length;
   const podeMexer=!!(auth&&auth.papel!=='viewer');
@@ -21162,6 +21231,9 @@ function CoordenadorPage({id}){
     if(noCliente) noCliente(cli);
     if(fn){ const y=(cli.projetos||[]).find(z=>z.id===prjId); if(y) fn(y); }
   });
+  const [criando,setCriando]=useState(null);   // clientes oferecidos na janela de novo projeto
+  const criarPrj=(pid,f)=>{ update(d=>{ const cli=(d.projects||[]).find(x=>x.id===pid); if(cli) criaProjeto(cli,f); });
+    setCriando(null); setAberto(f.id); };
   /* escrever no cliente inteiro (notas, atas, tarefas) */
   const mexerCli=(pid)=>(fn)=>update(d=>{
     const cli=(d.projects||[]).find(x=>x.id===pid); if(cli) fn(cli);
@@ -21204,6 +21276,7 @@ function CoordenadorPage({id}){
         {[['clientes','Clientes'],['projetos','Projetos']].map(([k,rot])=>
           <button key={k} className={'btn btn-sm '+(vista===k?'btn-primary':'btn-ghost')}
             onClick={()=>setVista(k)}>{rot}{k==='projetos'&&prjs.length?' ('+prjs.length+')':''}</button>)}
+        {podeMexer&&lista.length>0&&<button className="btn btn-sm btn-primary" onClick={()=>setCriando(lista)}>{I.plus} Novo projeto</button>}
       </div>
     </div>
 
@@ -21234,7 +21307,7 @@ function CoordenadorPage({id}){
         <QuadroProjetos itens={prjs} go={go} db={db} mover={moverPrj} podeMexer={podeMexer}
           abrir={(z)=>setAberto(z.x.id)} abrirCliente={setCliente}/>
       </> : <div className="card card-pad"><div className="cd-nada">
-        Nenhum projeto cadastrado nos clientes desta carteira. Os projetos nascem dentro do cliente, na aba Projetos.</div></div>}
+        Nenhum projeto cadastrado nos clientes desta carteira. Use "Novo projeto" para criar o primeiro.</div></div>}
     </> : <>
     <div className="ac-fx">
       <Tile rot="Clientes" val={r.n} sub={r.progresso+'% de progresso médio · '+r.abertas+' tarefas abertas'}/>
@@ -21271,10 +21344,11 @@ function CoordenadorPage({id}){
     {cliente&&(()=>{ const c=lista.find(x=>x.id===cliente); if(!c) return null;
       return <PainelCliente p={c} db={db} go={go} close={()=>setCliente(null)} podeMexer={podeMexer}
         prjs={prjs.filter(z=>z.p.id===c.id)} abrirProjeto={(id)=>setAberto(id)} mexerCli={mexerCli(c.id)}
-        moverPrj={moverPrj}/>; })()}
+        moverPrj={moverPrj} novoProjeto={()=>setCriando([c])}/>; })()}
     {aberto&&(()=>{ const z=prjs.find(y=>y.x.id===aberto); if(!z) return null;
       return <PainelProjeto z={z} db={db} go={go} close={()=>setAberto(null)} podeMexer={podeMexer}
         mexer={mexerPrj(z.p.id,z.x.id)} abrirCliente={(id)=>{ setAberto(null); setCliente(id); }}/>; })()}
+    {criando&&<div className="np-cima"><NovoProjetoModal db={db} clientes={criando} lider={criando.length>1?quem.id:''} close={()=>setCriando(null)} onCriar={criarPrj}/></div>}
   </div>);
 }
 
