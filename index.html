@@ -789,7 +789,7 @@ a{color:inherit}
 .pnl-b{flex:1;overflow:auto;padding:20px 22px 40px}
 .pnl-g{display:grid;grid-template-columns:300px minmax(0,1fr) 330px;gap:18px;align-items:start}
 @media(max-width:1300px){.pnl-g{grid-template-columns:280px minmax(0,1fr)}}
-@media(max-width:980px){.pnl-g{grid-template-columns:1fr}}
+@media(max-width:980px){.pnl-g{grid-template-columns:minmax(0,1fr)}}
 .bl{background:#fff;border:1px solid var(--border);border-radius:12px;padding:15px 16px;margin-bottom:16px}
 .bl>h4{font-size:.71rem;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--text-3);
   margin:0 0 10px;display:flex;align-items:baseline;gap:9px}
@@ -830,6 +830,59 @@ a{color:inherit}
   cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;padding:0;transition:.12s}
 .pj-chk:hover{border-color:#2F8F6E}
 .pj-chk.on{background:#2F8F6E;border-color:#2F8F6E}
+/* edição direta no painel do projeto: parece texto, vira campo ao passar o mouse */
+.pnl .overlay{z-index:90}
+.pj-tit{display:flex;align-items:center;gap:4px;margin-left:-6px;text-transform:none;letter-spacing:0}
+.pnl-tit .pj-tit .prj-nome{width:min(420px,60vw);field-sizing:content;max-width:60vw}
+.pj-inp{border:1px solid transparent;border-radius:6px;background:transparent;padding:2px 6px;margin:-3px -6px -3px 0;font:inherit;
+  color:inherit;text-align:right;max-width:100%;min-width:0}
+select.pj-inp{cursor:pointer;max-width:165px;text-overflow:ellipsis}
+.bl-i>b:has(.pj-inp){min-width:0}
+.bl-i .pj-inp:not(select){width:150px}
+.pj-inp::placeholder{color:var(--text-3);font-weight:500}
+.pj-inp:hover,.pj-area:hover{border-color:var(--border);background:#fff}
+.pj-inp:focus,.pj-area:focus{outline:none;border-color:var(--brand);background:#fff}
+.pj-inp.nome{text-align:left;width:100%;margin:0 0 0 -6px;font-weight:600;color:var(--navy);font-size:.82rem}
+.pj-esc{display:inline-flex;gap:3px}
+.pj-esc button{width:22px;height:22px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--text-3);
+  font-size:.7rem;font-weight:700;cursor:pointer;padding:0}
+.pj-esc button:hover{border-color:var(--brand)}
+.pj-esc button.on{background:var(--brand,#0F4245);border-color:var(--brand,#0F4245);color:#fff}
+.pj-txt{margin-bottom:10px}
+.pj-txt:last-child{margin-bottom:0}
+.pj-txt>label{display:block;font-size:.72rem;color:var(--text-3);margin-bottom:3px}
+.pj-area{display:block;width:100%;border:1px solid #edf1f1;border-radius:8px;background:#fbfcfc;padding:7px 9px;font:inherit;
+  font-size:.8rem;color:var(--text-2);line-height:1.5;resize:vertical;min-height:52px;field-sizing:content}
+.pj-eq .selresp.cp{flex-wrap:wrap}
+.pj-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.pj-g2 .pj-txt{margin:0}
+.pj-obj:has(.edita){overflow:visible}
+.pj-obj-h.edita{border-radius:11px 11px 0 0}
+.pj-obj-h.edita>.pj-chk{margin-top:5px}
+.pj-obj-l1{display:flex;align-items:center;gap:8px}
+.pj-obj-l1 .prj-obj-t{min-width:0;margin-left:-8px;font-size:.85rem;color:var(--navy);font-family:inherit}
+.pj-dt{display:block;padding:7px 4px;font-size:.8rem}
+.pnl .prj-nova input[type=number]{flex:none;min-width:0}
+.pj-obj-ts .prj-nova,.pj-soltas .prj-nova{margin-top:8px}
+.pj-x{width:24px;height:24px;flex:none;border:none;border-radius:6px;background:none;color:var(--text-3);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:4px}
+.pj-x:hover{background:#fdf4f4;color:#9c3030}
+.pj-abre{background:none;border:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:inherit}
+.pj-abre:hover{text-decoration:underline}
+.pj-campos{display:flex;align-items:center;gap:10px;font-size:.74rem;color:var(--text-2)}
+.pj-campos .pj-inp{max-width:110px;margin:0}
+.pj-h{display:inline-flex;align-items:center;color:var(--text-3);font-size:.72rem}
+.pj-h .pj-hi{width:44px;border:1px solid transparent;border-radius:6px;background:transparent;text-align:right;padding:2px 3px;font:inherit;color:var(--text-2)}
+.pj-h .pj-hi:hover,.pj-h .pj-hi:focus{border-color:var(--border);background:#fff;outline:none}
+.pj-soltas{margin-top:16px}
+.pj-soltas>h4{font-size:.71rem;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--text-3);margin:0 0 8px}
+.pj-ent{align-items:flex-start}
+.pj-ent>.pj-chk{margin-top:3px}
+.pj-ent-c{flex:1;min-width:0}
+.pj-ent-l2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.74rem;color:var(--text-2);margin-top:3px}
+.pj-ent-l2 .pj-inp{margin:0 0 0 -6px;text-align:left}
+@media(max-width:700px){.pj-l.edita{flex-wrap:wrap}.pj-l.edita .nm{flex:1 1 calc(100% - 32px)}
+  .pj-l.edita .pj-campos{width:100%;padding-left:29px;flex-wrap:wrap}.pj-esc button{width:32px;height:32px}}
 .pj-vazio{font-size:.78rem;color:var(--text-3);padding:6px 2px}
 .pj-fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px;margin-bottom:16px}
 .pj-fx div{border:1px solid var(--border);border-radius:9px;padding:8px 11px}
@@ -12446,13 +12499,35 @@ function resumoProjeto(p,x){
     semObj:ts.filter(a=>!a.objId||!objs.some(o=>o.id===a.objId))};
 }
 
+/* Regras usadas pela aba Projetos do cliente e pelo painel do projeto */
+function mudaObjetivo(o,k,v){
+  /* guarda a evolução do indicador e quando o objetivo foi atingido (vai para a Atualização de carteira) */
+  if(k==='atual'&&String(o.atual||'')!==String(v||'')){ o.hist=[...(o.hist||[]),{em:hojeISO(),v}].slice(-60); }
+  if(k==='status'){ if(v==='atingido'&&o.status!=='atingido') o.atingidoEm=hojeISO(); if(v!=='atingido') o.atingidoEm=''; }
+  o[k]=v;
+}
+function criaTarefaNoProjeto(db,pr,prjId,objId,nome,quem,prazo,horas){
+  pr.activities=pr.activities||[];
+  pr.activities.unshift(nasceTarefa({id:uid(),projectId:pr.id,prjId,objId:objId||null,name:(nome||'').trim()||'Nova tarefa',
+    type:tipoPadrao(db),assignees:quem?[quem]:[],assignee:quem||'',date:prazo||'',buildStart:'',buildEnd:'',
+    hora:'',durMin:0,sessoes:{},column:'backlog',sprintId:null,prio:'Média',estHoras:+horas||0,
+    obs:'',notes:'',subs:[],peId:null,faseId:null,iniciativaId:null,deliverableId:''}));
+  const x=(pr.projetos||[]).find(y=>y.id===prjId); if(x&&x.col==='backlog') x.col='priorizado';
+}
+function apagaObjetivo(pr,prjId,oid){
+  const x=(pr.projetos||[]).find(y=>y.id===prjId); if(!x) return;
+  x.objetivos=(x.objetivos||[]).filter(z=>z.id!==oid);
+  (pr.activities||[]).forEach(a=>{ if(a.objId===oid) a.objId=null; });
+}
+const novoEntregavel=(x,nome)=>({...entVazia(),nome:(nome||'').trim()||'Novo entregável',resp:x.lider||''});
+
 function NovoItemPrj({placeholder,onAdd}){
   const [nm,setNm]=useState('');
   const ok=()=>{ if(!nm.trim()) return; onAdd(nm.trim()); setNm(''); };
   return (<div className="prj-nova"><input className="inp" placeholder={placeholder} value={nm} onChange={e=>setNm(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter') ok(); }}/>
     <button className="btn btn-primary btn-sm" disabled={!nm.trim()} onClick={ok}>Adicionar</button></div>);
 }
-function NovaTarefaPrj({team,onAdd}){
+function NovaTarefaPrj({team,onAdd,placeholder}){
   const {flash}=useDB();
   const [nm,setNm]=useState(''); const [q,setQ]=useState(''); const [d,setD]=useState(''); const [h,setH]=useState('');
   const [tentou,setTentou]=useState(false);
@@ -12461,7 +12536,7 @@ function NovaTarefaPrj({team,onAdd}){
     if(temFalta(fl)){ setTentou(true); flash(textoFalta(fl)); return; }
     setTentou(false); onAdd(nm,q,d,h); setNm(''); setH(''); };
   return (<div className="prj-nova">
-    <input className="inp" placeholder="+ nova tarefa para este objetivo" value={nm} onChange={e=>setNm(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter') ok(); }}/>
+    <input className="inp" placeholder={placeholder||"+ nova tarefa para este objetivo"} value={nm} onChange={e=>setNm(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter') ok(); }}/>
     <select className={"sel"+(fx&&fx.resp?' falta':'')} value={q} onChange={e=>setQ(e.target.value)}><option value="">quem faz</option>{team.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
     <input type="date" className="inp" value={d} onChange={e=>setD(e.target.value)} title="Prazo"/>
     <input type="number" min="0" step="0.5" className={"inp"+(fx&&fx.horas?' falta':'')} style={{width:70}} placeholder="horas" value={h} onChange={e=>setH(e.target.value)}/>
@@ -12714,26 +12789,14 @@ function TabProjetos({p,mutate}){
     if(col!=='concluido') y.fechado=''; });
   /* objetivos */
   const setObj=(prjId,oid,k,v)=>mutate(pr=>{ const x=(pr.projetos||[]).find(y=>y.id===prjId); if(!x) return;
-    const o=(x.objetivos||[]).find(z=>z.id===oid); if(!o) return;
-    /* guarda a evolução do indicador e quando o objetivo foi atingido (vai para a Atualização de carteira) */
-    if(k==='atual'&&String(o.atual||'')!==String(v||'')){ o.hist=[...(o.hist||[]),{em:hojeISO(),v}].slice(-60); }
-    if(k==='status'){ if(v==='atingido'&&o.status!=='atingido') o.atingidoEm=hojeISO(); if(v!=='atingido') o.atingidoEm=''; }
-    o[k]=v; });
+    const o=(x.objetivos||[]).find(z=>z.id===oid); if(o) mudaObjetivo(o,k,v); });
   const addObj=(prjId)=>mutate(pr=>{ const x=(pr.projetos||[]).find(y=>y.id===prjId); if(!x) return;
     x.objetivos=[...(x.objetivos||[]),objVazio()]; });
   const delObj=(prjId,o)=>{ const n=(p.activities||[]).filter(a=>a.objId===o.id).length;
     if(!confirm('Excluir o objetivo "'+(o.titulo||'sem título')+'"?'+(n?'\n\nAs '+n+' tarefas dele ficam no projeto, sem objetivo.':''))) return;
-    mutate(pr=>{ const x=(pr.projetos||[]).find(y=>y.id===prjId); if(!x) return;
-      x.objetivos=(x.objetivos||[]).filter(z=>z.id!==o.id);
-      (pr.activities||[]).forEach(a=>{ if(a.objId===o.id) a.objId=null; }); }); };
+    mutate(pr=>apagaObjetivo(pr,prjId,o.id)); };
   /* tarefas ligadas */
-  const addTarefa=(prjId,objId,nome,quem,prazo,horas)=>mutate(pr=>{
-    pr.activities=pr.activities||[];
-    pr.activities.unshift(nasceTarefa({id:uid(),projectId:pr.id,prjId,objId:objId||null,name:(nome||'').trim()||'Nova tarefa',
-      type:tipoPadrao(db),assignees:quem?[quem]:[],assignee:quem||'',date:prazo||'',buildStart:'',buildEnd:'',
-      hora:'',durMin:0,sessoes:{},column:'backlog',sprintId:null,prio:'Média',estHoras:+horas||0,
-      obs:'',notes:'',subs:[],peId:null,faseId:null,iniciativaId:null,deliverableId:''}));
-    const x=(pr.projetos||[]).find(y=>y.id===prjId); if(x&&x.col==='backlog') x.col='priorizado'; });
+  const addTarefa=(prjId,objId,nome,quem,prazo,horas)=>mutate(pr=>criaTarefaNoProjeto(db,pr,prjId,objId,nome,quem,prazo,horas));
   const setTarefa=(prjId,aid,k,v)=>mutate(pr=>{ const a=(pr.activities||[]).find(y=>y.id===aid); if(!a) return; if(k==='estHoras') tarefaHorasDef(a,v); else a[k]=v;
     if(k==='column'&&v==='concluido'){ a.concluidoEm=a.concluidoEm||hojeISO(); a.concluidoPor=a.concluidoPor||EU_ATUAL||'';
       const x=(pr.projetos||[]).find(y=>y.id===prjId); if(x) x.ultimaAcao=hojeISO(); } });
@@ -12742,7 +12805,7 @@ function TabProjetos({p,mutate}){
   const setEnt=(prjId,eid,fn)=>mutate(pr=>{ const x=(pr.projetos||[]).find(y=>y.id===prjId); if(!x) return;
     const e=(x.entregas||[]).find(z=>z.id===eid); if(e) fn(e); });
   const addEnt=(prjId,nome)=>mutate(pr=>{ const x=(pr.projetos||[]).find(y=>y.id===prjId); if(!x) return;
-    x.entregas=[...(x.entregas||[]),{...entVazia(),nome:(nome||'').trim()||'Novo entregável',resp:x.lider||''}]; });
+    x.entregas=[...(x.entregas||[]),novoEntregavel(x,nome)]; });
   const delEnt=(prjId,e)=>{ if(!confirm('Excluir o entregável "'+(e.nome||'')+'"?')) return;
     mutate(pr=>{ const x=(pr.projetos||[]).find(y=>y.id===prjId); if(x) x.entregas=(x.entregas||[]).filter(z=>z.id!==e.id); }); };
   const [enviando,setEnviando]=useState('');
@@ -20090,6 +20153,8 @@ const ORDEM_EST={travado:0,rodando:1,proximo:2,nao:3,feito:4};
 function Painel({titulo,acima,abas,aba,setAba,atalhos,acoes,close,children}){
   const meu=useRef(null);
   useEffect(()=>{ const f=(e)=>{ if(e.key!=='Escape') return;
+      if(document.querySelector('.pnl .overlay')) return;     // com uma janela por cima, o painel fica
+      if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'')){ e.target.blur(); return; }  // escrevendo: só sai do campo
       const todos=document.querySelectorAll('.pnl');          // com dois abertos, fecha só o de cima
       if(!meu.current||todos[todos.length-1]===meu.current) close(); };
     window.addEventListener('keydown',f); return ()=>window.removeEventListener('keydown',f); },[close]);
@@ -20113,18 +20178,39 @@ function Painel({titulo,acima,abas,aba,setAba,atalhos,acoes,close,children}){
 }
 
 /* Linha de um item marcável (tarefa, objetivo, entregável) */
-function LinhaMarcavel({feito,onToggle,pode,nome,sub,det,tarde,titulo}){
-  return (<div className={'pj-l'+(feito?' feito':'')}>
+function LinhaMarcavel({feito,onToggle,pode,nome,sub,det,tarde,titulo,campos}){
+  return (<div className={'pj-l'+(feito?' feito':'')+(campos?' edita':'')}>
     <button className={'pj-chk'+(feito?' on':'')} title={titulo} disabled={!pode} onClick={onToggle}>{feito?I.check:null}</button>
     <span className="nm">{nome}{sub&&<div className="pj-ind">{sub}</div>}</span>
-    <span className={'det'+(tarde?' tarde':'')}>{det}</span>
+    {campos? <span className="pj-campos">{campos}</span>
+      : <span className={'det'+(tarde?' tarde':'')}>{det}</span>}
   </div>);
+}
+
+/* Peças da edição do painel. Ficam fora dele de propósito: se fossem
+   criadas lá dentro, o campo perderia o foco a cada gravação. */
+const InfoPrj=({r:rot,children})=><div className="bl-i"><span>{rot}</span><b>{children||'—'}</b></div>;
+function SelPessoa({db,valor,vazio,onChange,titulo}){
+  const team=db.team||[];
+  return (<select className="pj-inp" value={valor||''} title={titulo} onChange={e=>onChange(e.target.value)}>
+    <option value="">{vazio||'definir'}</option>
+    {valor&&!team.some(m=>m.id===valor)&&<option value={valor}>{/\s/.test(valor)? valor : member(db,valor).name}</option>}
+    {team.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>);
+}
+function TextoPrj({rot,valor,dica,pode,onCommit}){
+  if(!pode&&!valor) return null;
+  return (<div className="pj-txt">{rot&&<label>{rot}</label>}
+    {pode? <LiveArea className="pj-area" rows={2} value={valor||''} placeholder={dica} onCommit={onCommit}/>
+      : <div className="bl-txt">{valor}</div>}</div>);
 }
 
 /* O painel do projeto: tela cheia, em três colunas — a ficha à
    esquerda, o trabalho no meio, o que pede atenção à direita.
-   Tudo o que se marca aqui vale no cliente na hora. */
+   Quem pode mexer monta o projeto inteiro aqui: cada campo é editável
+   no lugar e grava sozinho, valendo no cliente na hora. */
 function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
+  const [modalT,setModalT]=useState(null);
+  const salvarT=useSalvarTarefa(()=>setModalT(null));
   if(!z) return null;
   const {x,p,r}=z, e=estadoProjeto(z), hoje=hojeISO();
   const diaRot=(d)=>{ if(!d) return ''; const n=Math.round((dLocal(d)-dLocal(hoje))/86400000);
@@ -20151,15 +20237,50 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
   const quem=(a)=>respsDe(a).map(w=>member(db,w).name).filter(Boolean).join(', ')||'sem responsável';
   const detT=(a)=> a.column==='concluido'? (a.concluidoEm? 'feita '+fmtBR(a.concluidoEm):'feita')
     : a.date? fmtBR(a.date)+' · '+diaRot(a.date) : 'sem prazo';
-  const Info=({r:rot,children})=><div className="bl-i"><span>{rot}</span><b>{children||'—'}</b></div>;
+  const Info=InfoPrj;
+  /* ---- escrita ---- */
+  const setP=(k,v)=>mexer(y=>{ y[k]=v; });
+  const setObj=(oid,k,v)=>mexer(y=>{ const o=(y.objetivos||[]).find(w=>w.id===oid); if(o) mudaObjetivo(o,k,v); });
+  const addObj=(t)=>mexer(y=>{ y.objetivos=[...(y.objetivos||[]),{...objVazio(),titulo:t}]; });
+  const delObj=(o)=>{ const n=(p.activities||[]).filter(a=>a.objId===o.id).length;
+    if(!confirm('Excluir o objetivo "'+(o.titulo||'sem título')+'"?'+(n?'\n\nAs '+n+' tarefas dele ficam no projeto, sem objetivo.':''))) return;
+    mexer(null,cli=>apagaObjetivo(cli,x.id,o.id)); };
+  const addTar=(oid,nm,q,d,h)=>mexer(null,cli=>criaTarefaNoProjeto(db,cli,x.id,oid,nm,q,d,h));
+  const setTar=(aid,fn)=>mexer(null,cli=>{ const a=(cli.activities||[]).find(w=>w.id===aid); if(a) fn(a); });
+  const setEnt=(eid,k,v)=>mexer(y=>{ const t=(y.entregas||[]).find(w=>w.id===eid); if(t) t[k]=v; });
+  const addEnt=(nm)=>mexer(y=>{ y.entregas=[...(y.entregas||[]),novoEntregavel(y,nm)]; });
+  const delEnt=(en)=>{ const n=(en.anexos||[]).length;
+    if(!confirm('Excluir o entregável "'+(en.nome||'sem nome')+'"?'+(n?'\n\nEle tem '+n+' anexo(s), que saem junto.':''))) return;
+    mexer(y=>{ y.entregas=(y.entregas||[]).filter(w=>w.id!==en.id); }); };
+  const pilares=pilaresAtivos(p.matriz||matrizVazia());
+  const pilarNome=(pilares.find(w=>w.id===x.pilar)||{}).nome||x.pilar;
+  const Data=(v,vazio,muda,tarde)=><DataPick valor={v} vazio={vazio} onChange={muda} cor={tarde?'#B33A3A':undefined}/>;
+  const Texto=(k,rot,dica)=><TextoPrj key={k} rot={rot} valor={x[k]} dica={dica} pode={podeMexer} onCommit={v=>setP(k,v)}/>;
+  const linhaT=(a,solta)=>{ const feito=a.column==='concluido', tarde=!feito&&!!a.date&&a.date<hoje;
+    return (<LinhaMarcavel key={a.id} feito={feito} pode={podeMexer}
+      onToggle={()=>tarefa(a)} titulo={feito?'Reabrir':'Concluir'}
+      nome={podeMexer? <button className="pj-abre" title="Abrir a tarefa" onClick={()=>setModalT(paraEdicao(a))}>{a.name}</button> : a.name}
+      sub={podeMexer? null : quem(a)} det={detT(a)} tarde={tarde}
+      campos={podeMexer? <>
+        {solta&&objs.length>0&&<select className="pj-inp" value="" title="Ligar a um objetivo"
+          onChange={e=>{ const v=e.target.value; if(v) setTar(a.id,t=>{t.objId=v;}); }}>
+          <option value="">ligar a…</option>{objs.map((o,i)=><option key={o.id} value={o.id}>{'O'+(i+1)+' · '+(o.titulo||'sem título')}</option>)}</select>}
+        <CelResps db={db} t={a} onChange={l=>setTar(a.id,t=>setResps(t,l))}/>
+        <span className={'det'+(tarde?' tarde':'')}>{Data(a.date,'prazo',v=>setTar(a.id,t=>{t.date=v;}),tarde)}</span>
+        <label className="pj-h" title="Horas previstas"><LiveInput type="number" className="pj-hi" value={a.estHoras||''} placeholder="?"
+          onCommit={v=>setTar(a.id,t=>tarefaHorasDef(t,v))}/>h</label>
+      </> : null}/>); };
   const gut=(+x.impacto||0)*(+x.urgencia||0)*(+x.base||0);
 
-  return (<Painel titulo={(x.cod?x.cod+' · ':'')+(x.nome||'sem nome')} acima={p.name} close={close}
+  return (<Painel titulo={podeMexer? <span className="pj-tit">
+        <LiveInput className="prj-cod-inp" value={x.cod} placeholder="P1" onCommit={v=>setP('cod',v)}/>
+        <LiveInput className="prj-nome" value={x.nome} placeholder="Nome do projeto" onCommit={v=>setP('nome',v)}/></span>
+      : (x.cod?x.cod+' · ':'')+(x.nome||'sem nome')} acima={p.name} close={close}
       acoes={<>
         {podeMexer&&PRJ_COLS.map(([k,rot])=><button key={k} className={'btn btn-sm '+(x.col===k?'btn-primary':'btn-ghost')}
           onClick={()=>mover(k)}>{rot}</button>)}
         <button className="btn btn-ghost btn-sm" onClick={()=>abrirCliente(p.id)}>Abrir o cliente</button>
-        <button className="btn btn-ghost btn-sm" onClick={()=>{close();go('projects',p.id,'projetos');}}>Editar no cliente</button>
+        <button className="btn btn-ghost btn-sm" onClick={()=>{close();go('projects',p.id,'projetos');}}>Ficha completa</button>
       </>}>
     <div className="pnl-g">
 
@@ -20177,29 +20298,50 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
 
         <div className="bl">
           <h4>Ficha</h4>
-          <Info r="Líder">{x.lider? member(db,x.lider).name : null}</Info>
-          <Info r="Dono no cliente">{x.donoCliente}</Info>
-          <Info r="Dono na Nortmont">{x.donoNortmont? (member(db,x.donoNortmont).name||x.donoNortmont) : null}</Info>
-          <Info r="Início">{x.inicio? fmtBR(x.inicio):null}</Info>
-          <Info r="Prazo">{x.prazo? <span style={{color:r.atrasado?'#B33A3A':'inherit'}}>{fmtBR(x.prazo)}</span> : 'sem prazo'}</Info>
+          {podeMexer? <>
+            <Info r="Líder"><SelPessoa db={db} valor={x.lider} titulo="Líder do projeto" onChange={v=>setP('lider',v)}/></Info>
+            <Info r="Dono no cliente"><LiveInput className="pj-inp" value={x.donoCliente} placeholder="definir" onCommit={v=>setP('donoCliente',v)}/></Info>
+            <Info r="Dono na Nortmont"><SelPessoa db={db} valor={x.donoNortmont} titulo="Dono na Nortmont" onChange={v=>setP('donoNortmont',v)}/></Info>
+            <Info r="Início">{Data(x.inicio,'definir',v=>setP('inicio',v))}</Info>
+            <Info r="Prazo">{Data(x.prazo,'definir',v=>setP('prazo',v),r.atrasado)}</Info>
+          </> : <>
+            <Info r="Líder">{x.lider? member(db,x.lider).name : null}</Info>
+            <Info r="Dono no cliente">{x.donoCliente}</Info>
+            <Info r="Dono na Nortmont">{x.donoNortmont? (member(db,x.donoNortmont).name||x.donoNortmont) : null}</Info>
+            <Info r="Início">{x.inicio? fmtBR(x.inicio):null}</Info>
+            <Info r="Prazo">{x.prazo? <span style={{color:r.atrasado?'#B33A3A':'inherit'}}>{fmtBR(x.prazo)}</span> : 'sem prazo'}</Info>
+          </>}
           <Info r="Aberto em">{x.aberto? fmtBR(x.aberto):null}</Info>
           <Info r="Fechado em">{x.fechado? fmtBR(x.fechado):null}</Info>
-          <Info r="Pilar">{x.pilar}</Info>
-          <Info r="Prioridade (I×U×B)">{gut? gut+' ('+(+x.impacto||0)+'×'+(+x.urgencia||0)+'×'+(+x.base||0)+')' : null}</Info>
+          {podeMexer? <>
+            {/* trocar o pilar desfaz o vínculo com a célula da matriz, que é do pilar antigo */}
+            <Info r="Pilar"><select className="pj-inp" value={x.pilar||''} title="Pilar da Matriz de Maturidade"
+              onChange={e=>{ const v=e.target.value; mexer(y=>{ y.pilar=v; y.gapId=''; }); }}>
+              <option value="">definir</option>
+              {x.pilar&&!pilares.some(w=>w.id===x.pilar)&&<option value={x.pilar}>{x.pilar}</option>}
+              {pilares.map(w=><option key={w.id} value={w.id}>{w.nome}</option>)}</select></Info>
+            {[['impacto','Impacto'],['urgencia','Urgência'],['base','Base']].map(([k,rot])=>
+              <Info key={k} r={rot}><span className="pj-esc">{[1,2,3,4,5].map(n=><button key={n} title={rot+' '+n}
+                className={(+x[k]||0)===n?'on':''} onClick={()=>setP(k,n)}>{n}</button>)}</span></Info>)}
+            <Info r="Prioridade (I×U×B)">{gut||null}</Info>
+            <div className="pj-txt" style={{marginTop:10}}><label>Equipe do projeto</label>
+              <div className="pj-eq"><SelResps db={db} valor={x.equipe||[]} compacto onChange={l=>setP('equipe',l)}/></div></div>
+          </> : <>
+            <Info r="Pilar">{pilarNome}</Info>
+            <Info r="Prioridade (I×U×B)">{gut? gut+' ('+(+x.impacto||0)+'×'+(+x.urgencia||0)+'×'+(+x.base||0)+')' : null}</Info>
+          </>}
         </div>
 
-        {(x.objetivo||x.metaSucesso)&&<div className="bl">
+        {(podeMexer||x.objetivo||x.metaSucesso)&&<div className="bl">
           <h4>Por que existe</h4>
-          {x.objetivo&&<div className="bl-txt" style={{marginBottom:x.metaSucesso?10:0}}>{x.objetivo}</div>}
-          {x.metaSucesso&&<><div className="bl-i" style={{borderBottom:'none',paddingBottom:2}}><span>Meta de sucesso</span></div>
-            <div className="bl-txt">{x.metaSucesso}</div></>}
+          {Texto('objetivo','','Em uma frase: o que este projeto entrega para o cliente')}
+          {Texto('metaSucesso','Meta de sucesso','Como saberemos que deu certo')}
         </div>}
 
-        {(x.escopo||x.naoEscopo)&&<div className="bl">
+        {(podeMexer||x.escopo||x.naoEscopo)&&<div className="bl">
           <h4>Escopo</h4>
-          {x.escopo&&<div className="bl-txt">{x.escopo}</div>}
-          {x.naoEscopo&&<><div className="bl-i" style={{borderBottom:'none',marginTop:10,paddingBottom:2}}><span>Fora do escopo</span></div>
-            <div className="bl-txt">{x.naoEscopo}</div></>}
+          {Texto('escopo','','O que está dentro')}
+          {Texto('naoEscopo','Fora do escopo','O que não faremos')}
         </div>}
       </div>
 
@@ -20211,7 +20353,30 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
             const meus=ordT(r.ts.filter(a=>a.objId===o.id));
             const pg=progIndicador(o);
             return (<div key={o.id} className={'pj-obj'+(o.status==='atingido'?' feito':'')}>
-              <div className="pj-obj-h">
+              {podeMexer&&<div className="pj-obj-h edita">
+                <button className={'pj-chk'+(o.status==='atingido'?' on':'')}
+                  title="Marcar como atingido" onClick={()=>objetivo(o)}>{o.status==='atingido'?I.check:null}</button>
+                <div className="pj-obj-t">
+                  <div className="pj-obj-l1">
+                    <LiveInput className="prj-obj-t" value={o.titulo} placeholder="Objetivo (resultado a alcançar)" onCommit={v=>setObj(o.id,'titulo',v)}/>
+                    <select className="mini-sel" style={{color:st[2],fontWeight:800}} value={o.status} title="Situação do objetivo"
+                      onChange={e=>setObj(o.id,'status',e.target.value)}>{OBJ_ST.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
+                    <button className="pj-x" title="Excluir objetivo" onClick={()=>delObj(o)}>{I.x}</button>
+                  </div>
+                  <div className="prj-obj-g">
+                    <div><label>Indicador</label><LiveInput className="inp" value={o.indicador} placeholder="como medir" onCommit={v=>setObj(o.id,'indicador',v)}/></div>
+                    <div><label>Base</label><LiveInput className="inp" value={o.base} placeholder="de onde sai" onCommit={v=>setObj(o.id,'base',v)}/></div>
+                    <div><label>Meta</label><LiveInput className="inp" value={o.meta} placeholder="onde chegar" onCommit={v=>setObj(o.id,'meta',v)}/></div>
+                    <div><label>Hoje</label><LiveInput className="inp" value={o.atual} placeholder="última medição" onCommit={v=>setObj(o.id,'atual',v)}/></div>
+                    <div><label>Prazo</label><span className="pj-dt">{Data(o.prazo,'definir',v=>setObj(o.id,'prazo',v),!!o.prazo&&o.prazo<hoje&&o.status!=='atingido')}</span></div>
+                  </div>
+                  {pg!=null&&<div className="pj-ind-b"><div className="bar-track">
+                    <div className="bar-fill" style={{width:Math.min(100,pg*100)+'%',
+                      background:pg>=1?'#2F8F6E':'#3F598C'}}></div></div>
+                    <span className="pj-ind">{fmtPct(pg)}</span></div>}
+                </div>
+              </div>}
+              {!podeMexer&&<div className="pj-obj-h">
                 <button className={'pj-chk'+(o.status==='atingido'?' on':'')} disabled={!podeMexer}
                   title="Marcar como atingido" onClick={()=>objetivo(o)}>{o.status==='atingido'?I.check:null}</button>
                 <div className="pj-obj-t">
@@ -20226,24 +20391,31 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
                 </div>
                 <span className={'det'+(o.prazo&&o.prazo<hoje&&o.status!=='atingido'?' tarde':'')}>
                   {o.prazo? fmtBR(o.prazo)+' · '+diaRot(o.prazo) : st[1]}</span>
-              </div>
-              {meus.length>0&&<div className="pj-obj-ts">
-                {meus.map(a=><LinhaMarcavel key={a.id} feito={a.column==='concluido'} pode={podeMexer}
-                  onToggle={()=>tarefa(a)} titulo={a.column==='concluido'?'Reabrir':'Concluir'}
-                  nome={a.name} sub={quem(a)} det={detT(a)}
-                  tarde={a.column!=='concluido'&&!!a.date&&a.date<hoje}/>)}
+              </div>}
+              {(podeMexer||meus.length>0)&&<div className="pj-obj-ts">
+                {meus.map(a=>linhaT(a))}
+                {podeMexer&&<NovaTarefaPrj team={db.team||[]} onAdd={(nm,q,d,h)=>addTar(o.id,nm,q,d,h)}/>}
               </div>}
             </div>); })
-            : <div className="pj-vazio">Nenhum objetivo cadastrado. Use "Editar no cliente" para criar.</div>}
+            : <div className="pj-vazio">{podeMexer? 'Comece pelo resultado que o cliente vai ter no final. Cada objetivo recebe suas tarefas.' : 'Nenhum objetivo cadastrado.'}</div>}
+          {podeMexer&&<NovoItemPrj placeholder="+ novo objetivo (ex.: Reduzir a inadimplência para 3%)" onAdd={addObj}/>}
 
-          {soltas.length>0&&<div style={{marginTop:14}}>
-            <h4 style={{marginBottom:8}}>Tarefas sem objetivo <span>{soltas.length}</span></h4>
-            {soltas.map(a=><LinhaMarcavel key={a.id} feito={a.column==='concluido'} pode={podeMexer}
-              onToggle={()=>tarefa(a)} titulo={a.column==='concluido'?'Reabrir':'Concluir'}
-              nome={a.name} sub={quem(a)} det={detT(a)}
-              tarde={a.column!=='concluido'&&!!a.date&&a.date<hoje}/>)}
+          {(podeMexer||soltas.length>0)&&<div className="pj-soltas">
+            <h4>Tarefas sem objetivo <span>{soltas.length||''}</span></h4>
+            {soltas.map(a=>linhaT(a,true))}
+            {podeMexer&&<NovaTarefaPrj team={db.team||[]} placeholder="+ nova tarefa do projeto" onAdd={(nm,q,d,h)=>addTar(null,nm,q,d,h)}/>}
           </div>}
         </div>
+
+        {(podeMexer||x.problema||x.causas||x.impactoCliente||x.evidencias)&&<div className="bl">
+          <h4>O problema <span>a dor do cliente que motivou o projeto</span></h4>
+          <div className="pj-g2">
+            {Texto('problema','Qual é o problema','O que está acontecendo e incomoda o cliente')}
+            {Texto('causas','Causas prováveis','Por que isso acontece (uma por linha)')}
+            {Texto('impactoCliente','Impacto para o cliente','O que ele perde hoje: dinheiro, tempo, clientes…')}
+            {Texto('evidencias','Evidências e números de hoje','Dados que mostram a dor')}
+          </div>
+        </div>}
       </div>
 
       <div>
@@ -20254,13 +20426,29 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
 
         <div className="bl">
           <h4>Entregáveis</h4>
-          {ents.length? ents.map(en=><LinhaMarcavel key={en.id} feito={en.status==='entregue'} pode={podeMexer}
+          {ents.length? ents.map(en=>podeMexer
+            ? <div key={en.id} className={'pj-l pj-ent'+(en.status==='entregue'?' feito':'')}>
+                <button className={'pj-chk'+(en.status==='entregue'?' on':'')} title="Marcar como entregue"
+                  onClick={()=>entrega(en)}>{en.status==='entregue'?I.check:null}</button>
+                <div className="pj-ent-c">
+                  <LiveInput className="pj-inp nome" value={en.nome} placeholder="Nome do entregável" onCommit={v=>setEnt(en.id,'nome',v)}/>
+                  <div className="pj-ent-l2">
+                    <SelPessoa db={db} valor={en.resp} vazio="responsável" titulo="Responsável" onChange={v=>setEnt(en.id,'resp',v)}/>
+                    <span className={'det'+(en.status!=='entregue'&&en.prazo&&en.prazo<hoje?' tarde':'')}>
+                      {en.status==='entregue'&&en.entregueEm? 'entregue '+fmtBR(en.entregueEm)
+                        : Data(en.prazo,'prazo',v=>setEnt(en.id,'prazo',v),en.status!=='entregue'&&!!en.prazo&&en.prazo<hoje)}</span>
+                  </div>
+                </div>
+                <button className="pj-x" title="Excluir entregável" onClick={()=>delEnt(en)}>{I.x}</button>
+              </div>
+            : <LinhaMarcavel key={en.id} feito={en.status==='entregue'} pode={false}
               onToggle={()=>entrega(en)} titulo="Marcar como entregue" nome={en.nome||'sem nome'}
               sub={en.resp? member(db,en.resp).name : ''}
               det={en.status==='entregue'? (en.entregueEm? fmtBR(en.entregueEm):'entregue')
                 : en.prazo? diaRot(en.prazo) : 'sem prazo'}
               tarde={en.status!=='entregue'&&!!en.prazo&&en.prazo<hoje}/>)
             : <div className="pj-vazio">Nenhum entregável cadastrado.</div>}
+          {podeMexer&&<NovoItemPrj placeholder="+ novo entregável" onAdd={addEnt}/>}
         </div>
 
         <div className="bl">
@@ -20278,15 +20466,16 @@ function PainelProjeto({z,db,go,close,mexer,podeMexer,abrirCliente}){
               : <div className="pj-vazio">Nada com data por aqui.</div>; })()}
         </div>
 
-        {x.riscos&&<div className="bl"><h4>Riscos</h4><div className="bl-txt">{x.riscos}</div></div>}
-        {(x.resultado||x.licao)&&<div className="bl">
+        {(podeMexer||x.riscos)&&<div className="bl"><h4>Riscos</h4>
+          {Texto('riscos','','O que pode travar e de quem dependemos')}</div>}
+        {((podeMexer&&x.col==='concluido')||x.resultado||x.licao)&&<div className="bl">
           <h4>Fechamento</h4>
-          {x.resultado&&<div className="bl-txt" style={{marginBottom:x.licao?10:0}}>{x.resultado}</div>}
-          {x.licao&&<><div className="bl-i" style={{borderBottom:'none',paddingBottom:2}}><span>Lição aprendida</span></div>
-            <div className="bl-txt">{x.licao}</div></>}
+          {Texto('resultado','Resultado obtido','O que de fato aconteceu: números antes e depois')}
+          {Texto('licao','Lição aprendida','O que faríamos diferente')}
         </div>}
       </div>
     </div>
+    {modalT&&<TaskModal db={db} init={modalT} close={()=>setModalT(null)} onSave={salvarT}/>}
   </Painel>);
 }
 
